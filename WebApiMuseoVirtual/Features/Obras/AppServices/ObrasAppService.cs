@@ -57,4 +57,35 @@ public class ObrasAppService : IObrasAppService
         var catalogo = await _repository.GetCatalogoAsync();
         return catalogo.Select(c => _domainService.MapCatalogoToResponse(c));
     }
+
+    public async Task<IEnumerable<ObraMultimediaResponse>> GetMultimediaAsync(int idObra)
+    {
+        var media = await _repository.GetMultimediaAsync(idObra);
+        return media.Select(m => _domainService.MapMultimediaToResponse(m));
+    }
+
+    public async Task<IEnumerable<ValoracionResponse>> GetValoracionesAsync(int idObra)
+    {
+        var valoraciones = await _repository.GetValoracionesAsync(idObra);
+        return valoraciones.Select(v => _domainService.MapValoracionToResponse(v));
+    }
+
+    public async Task<ValoracionResponse> AddOrUpdateValoracionAsync(int idUsuario, int idObra, CrearValoracionRequest request)
+    {
+        if (request.Puntuacion < 1 || request.Puntuacion > 5)
+            throw new InvalidOperationException("La puntuación debe estar entre 1 y 5.");
+
+        var valoracion = await _repository.AddOrUpdateValoracionAsync(idUsuario, idObra, request.Puntuacion, request.Comentario);
+        return _domainService.MapValoracionToResponse(valoracion);
+    }
+
+    public async Task<IEnumerable<int>> GetFavoritosIdsAsync(int idUsuario)
+    {
+        return await _repository.GetFavoritosIdsAsync(idUsuario);
+    }
+
+    public async Task<bool> ToggleFavoritoAsync(int idUsuario, int idObra)
+    {
+        return await _repository.ToggleFavoritoAsync(idUsuario, idObra);
+    }
 }

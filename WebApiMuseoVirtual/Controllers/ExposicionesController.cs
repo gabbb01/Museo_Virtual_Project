@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WebApiMuseoVirtual.Features.Exposiciones.Dtos;
 using WebApiMuseoVirtual.Features.Exposiciones.Interfaces;
@@ -15,15 +16,17 @@ public class ExposicionesController : ControllerBase
         _appService = appService;
     }
 
-    /// <summary>Listar exposiciones activas con sala y estado.</summary>
+    /// <summary>Listar exposiciones (filtrar por estado opcional: planificada, activa, finalizada).</summary>
+    [AllowAnonymous]
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll([FromQuery] string? estado = null)
     {
-        var exposiciones = await _appService.GetAllAsync();
+        var exposiciones = await _appService.GetAllAsync(estado);
         return Ok(exposiciones);
     }
 
     /// <summary>Obtener exposición por ID.</summary>
+    [AllowAnonymous]
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id)
     {
@@ -32,7 +35,8 @@ public class ExposicionesController : ControllerBase
         return Ok(exposicion);
     }
 
-    /// <summary>Crear exposición.</summary>
+    /// <summary>Crear exposición (Curador o Administrador).</summary>
+    [Authorize(Roles = "Administrador,Curador Jefe,Curador Asociado")]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CrearExposicionRequest request)
     {
@@ -40,7 +44,8 @@ public class ExposicionesController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = creada.IdExposicion }, creada);
     }
 
-    /// <summary>Editar exposición.</summary>
+    /// <summary>Editar exposición (Curador o Administrador).</summary>
+    [Authorize(Roles = "Administrador,Curador Jefe,Curador Asociado")]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, [FromBody] EditarExposicionRequest request)
     {
@@ -56,6 +61,7 @@ public class ExposicionesController : ControllerBase
     }
 
     /// <summary>Listar obras de una exposición.</summary>
+    [AllowAnonymous]
     [HttpGet("{id}/obras")]
     public async Task<IActionResult> GetObras(int id)
     {
@@ -63,15 +69,33 @@ public class ExposicionesController : ControllerBase
         return Ok(obras);
     }
 
-    /// <summary>Agregar obra a una exposición.</summary>
+    /// <summary>Listar recorridos guiados de una exposición.</summary>
+    [AllowAnonymous]
+    [HttpGet("{id}/recorridos")]
+    public async Task<IActionResult> GetRecorridos(int id)
+    {
+        var recorridos = await _appService.GetRecorridosAsync(id);
+        return Ok(recorridos);
+    }
+
+    /// <summary>Agregar obra a una exposición mediante SP_AGREGAR_OBRA_EXPOSICION.</summary>
+    [Authorize(Roles = "Administrador,Curador Jefe,Curador Asociado")]
     [HttpPost("{id}/obras")]
     public async Task<IActionResult> AddObra(int id, [FromBody] AgregarObraExposicionRequest request)
     {
-        await _appService.AddObraAsync(id, request);
-        return Ok(new { message = "Obra agregada a la exposición." });
+        try
+        {
+            var mensaje = await _appService.AddObraAsync(id, request);
+            return Ok(new { message = mensaje });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
     }
 
     /// <summary>Quitar obra de una exposición.</summary>
+    [Authorize(Roles = "Administrador,Curador Jefe,Curador Asociado")]
     [HttpDelete("{id}/obras/{idObra}")]
     public async Task<IActionResult> RemoveObra(int id, int idObra)
     {

@@ -6,23 +6,37 @@ namespace WebApiMuseoVirtual.Features.Exposiciones.DomainServices;
 
 public class ExposicionesDomainService : IExposicionesDomainService
 {
-    public ExposicionResponse MapToResponse(VwExposicionesActiva vw)
+    public ExposicionResponse MapToResponse(Exposicion exposicion)
     {
+        var primerCurador = exposicion.IdCuradors?.FirstOrDefault()?.IdPersonaNavigation;
+        var nombreCurador = primerCurador != null
+            ? $"{primerCurador.Pnombre} {primerCurador.Papellido}".Trim()
+            : null;
+
         return new ExposicionResponse
         {
-            IdExposicion = vw.IdExposicion,
-            Titulo = vw.Exposicion,
-            SalaVirtual = vw.SalaVirtual,
-            CapacidadVisitantes = vw.CapacidadVisitantes,
-            FechaInicio = vw.FechaInicio,
-            FechaFin = vw.FechaFin,
-            EsPermanente = vw.EsPermanente,
-            TotalObrasExhibidas = vw.TotalObrasExhibidas
+            IdExposicion = exposicion.IdExposicion,
+            IdSala = exposicion.IdSala,
+            Titulo = exposicion.Titulo,
+            Descripcion = exposicion.Descripcion,
+            SalaVirtual = exposicion.IdSalaNavigation?.Nombre ?? string.Empty,
+            UrlEntorno3d = exposicion.IdSalaNavigation?.UrlEntorno3d,
+            CapacidadVisitantes = exposicion.IdSalaNavigation?.CapacidadVisitantes ?? 0,
+            FechaInicio = exposicion.FechaInicio,
+            FechaFin = exposicion.FechaFin,
+            EsPermanente = exposicion.EsPermanente,
+            Estado = exposicion.Estado,
+            Curador = nombreCurador,
+            TotalObrasExhibidas = exposicion.ExposicionObras?.Count ?? 0
         };
     }
 
     public Exposicion MapFromCreateRequest(CrearExposicionRequest request)
     {
+        var estadoValido = request.Estado?.ToLower() is "planificada" or "activa" or "finalizada"
+            ? request.Estado.ToLower()
+            : "planificada";
+
         return new Exposicion
         {
             IdSala = request.IdSala,
@@ -31,7 +45,7 @@ public class ExposicionesDomainService : IExposicionesDomainService
             FechaInicio = request.FechaInicio,
             FechaFin = request.FechaFin,
             EsPermanente = request.EsPermanente,
-            Estado = "planificada"
+            Estado = estadoValido
         };
     }
 
@@ -43,7 +57,7 @@ public class ExposicionesDomainService : IExposicionesDomainService
         exposicion.FechaInicio = request.FechaInicio;
         exposicion.FechaFin = request.FechaFin;
         exposicion.EsPermanente = request.EsPermanente;
-        exposicion.Estado = request.Estado;
+        exposicion.Estado = request.Estado.ToLower();
     }
 
     public ObraEnExposicionResponse MapObraToResponse(ExposicionObra eo)
@@ -54,6 +68,29 @@ public class ExposicionesDomainService : IExposicionesDomainService
             Titulo = eo.IdObraNavigation?.Titulo ?? string.Empty,
             OrdenVisualizacion = eo.OrdenVisualizacion,
             PosicionEnSala = eo.PosicionEnSala
+        };
+    }
+
+    public RecorridoVirtualResponse MapRecorridoToResponse(RecorridoVirtual recorrido)
+    {
+        return new RecorridoVirtualResponse
+        {
+            IdRecorrido = recorrido.IdRecorrido,
+            IdExposicion = recorrido.IdExposicion,
+            Nombre = recorrido.Nombre,
+            Descripcion = recorrido.Descripcion,
+            DuracionEstimadaMin = recorrido.DuracionEstimadaMin,
+            Paradas = recorrido.RecorridoParada
+                .OrderBy(p => p.Orden)
+                .Select(p => new RecorridoParadaResponse
+                {
+                    IdParada = p.IdParada,
+                    IdObra = p.IdObra,
+                    ObraTitulo = p.IdObraNavigation?.Titulo ?? string.Empty,
+                    Orden = p.Orden,
+                    Narracion = p.Narracion
+                })
+                .ToList()
         };
     }
 }

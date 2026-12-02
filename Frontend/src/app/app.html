@@ -1,0 +1,53 @@
+<header class="navbar">
+  <div class="navbar-inner">
+    <a routerLink="/inicio" class="brand">
+      <span class="brand-icon" aria-hidden="true">⌂</span>
+      <span class="brand-name serif">Lucem Museum</span>
+    </a>
+
+    <nav class="nav-links" aria-label="Navegación principal">
+      <a routerLink="/inicio" routerLinkActive="active">Inicio</a>
+      <a routerLink="/acceso" routerLinkActive="active">Acceso</a>
+      <a routerLink="/catalogo" routerLinkActive="active">Catálogo</a>
+      <a routerLink="/obras/1" routerLinkActive="active">Detalle de obra</a>
+      <a routerLink="/exposiciones" routerLinkActive="active">Exposiciones</a>
+      <a routerLink="/eventos" routerLinkActive="active">Eventos y entradas</a>
+      <a routerLink="/carrito" routerLinkActive="active">
+        Carrito y pago
+        @if (cart.count() > 0) {
+          <span class="cart-count">{{ cart.count() }}</span>
+        }
+      </a>
+      @if (auth.isCurador()) {
+        <a routerLink="/admin/obras" routerLinkActive="active">Admin: obras</a>
+      }
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin/clientes" routerLinkActive="active">Admin: clientes</a>
+      }
+      @if (auth.isCurador()) {
+        <a routerLink="/curador/exposiciones" routerLinkActive="active">Curador: exposiciones</a>
+      }
+    </nav>
+
+    <div class="nav-right">
+      @if (auth.isAuthenticated()) {
+        <span class="user-pill" title="{{ auth.currentUser()?.correo }}">
+          {{ auth.currentUser()?.rol }}
+        </span>
+        <button type="button" class="btn btn-outline btn-sm" (click)="auth.logout(true)">Salir</button>
+      }
+      <button
+        type="button"
+        class="theme-btn"
+        (click)="theme.toggle()"
+        [title]="theme.isLight() ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'"
+      >
+        {{ theme.isLight() ? '☾' : '☀' }}
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <router-outlet />
+</main>

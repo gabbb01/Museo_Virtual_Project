@@ -6,7 +6,9 @@ public interface IOrdenesCompraRepository
 {
     Task<IEnumerable<VwResumenOrdenesCompra>> GetHistorialClienteAsync(int idCliente);
     Task<OrdenCompra?> GetByIdAsync(int id);
-    Task<OrdenCompra> CreateAsync(OrdenCompra orden, IEnumerable<DetalleOrden> detalles, Pago pago);
-    Task<EstadoOrden?> GetEstadoOrdenByNombreAsync(string nombre);
-    Task<Obra?> GetObraForOrderAsync(int idObra);
+    Task<int> CreateOrdenViaSpAsync(int idCliente, int idObra);
+    Task<string> RegistrarPagoViaSpAsync(int idOrden, int idMetodoPago, decimal monto, string? referencia);
+    Task<decimal> GetSaldoPendienteAsync(int idOrden);
+    Task<Dictionary<int, decimal>> GetPagosAprobadosPorOrdenAsync(IEnumerable<int> idsOrdenes);
+    Task EnsureClienteExistsAsync(int idPersona, string? direccionEnvio);
 }

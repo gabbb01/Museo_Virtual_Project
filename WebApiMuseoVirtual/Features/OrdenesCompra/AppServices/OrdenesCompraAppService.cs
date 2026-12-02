@@ -1,7 +1,6 @@
 using WebApiMuseoVirtual.Features.OrdenesCompra.Dtos;
 using WebApiMuseoVirtual.Features.OrdenesCompra.Interfaces;
 using WebApiMuseoVirtual.Infrastructure.Interfaces;
-using WebApiMuseoVirtual.Models;
 
 namespace WebApiMuseoVirtual.Features.OrdenesCompra.AppServices;
 
@@ -18,8 +17,16 @@ public class OrdenesCompraAppService : IOrdenesCompraAppService
 
     public async Task<IEnumerable<HistorialOrdenResponse>> GetHistorialClienteAsync(int idCliente)
     {
-        var historial = await _repository.GetHistorialClienteAsync(idCliente);
-        return historial.Select(h => _domainService.MapHistorialToResponse(h));
+        var historial = (await _repository.GetHistorialClienteAsync(idCliente)).ToList();
+        var pagosPorOrden = await _repository.GetPagosAprobadosPorOrdenAsync(historial.Select(h => h.IdOrden));
+
+        return historial.Select(h =>
+        {
+            var resp = _domainService.MapHistorialToResponse(h);
+            var pagado = pagosPorOrden.GetValueOrDefault(h.IdOrden, 0m);
+            resp.SaldoPendiente = Math.Max(0m, h.Total - pagado);
+            return resp;
+        });
     }
 
     public async Task<OrdenCompraResponse?> GetByIdAsync(int id)
@@ -30,55 +37,53 @@ public class OrdenesCompraAppService : IOrdenesCompraAppService
 
     public async Task<OrdenCompraResponse> CreateAsync(CrearOrdenRequest request)
     {
-        // Buscar estado "pendiente"
-        var estadoPendiente = await _repository.GetEstadoOrdenByNombreAsync("pendiente")
-            ?? throw new InvalidOperationException("Estado de orden 'pendiente' no encontrado en catálogo.");
+        if (request.Detalles == null || request.Detalles.Count == 0)
+            throw new InvalidOperationException("La orden debe incluir al menos una obra.");
 
-        // Construir detalles y calcular totales
-        var detalles = new List<DetalleOrden>();
-        decimal subtotal = 0;
+        await _repository.EnsureClienteExistsAsync(request.IdCliente, request.DireccionEnvio);
+
+        int ultimaOrdenId = 0;
 
         foreach (var item in request.Detalles)
         {
-            var obra = await _repository.GetObraForOrderAsync(item.IdObra)
-                ?? throw new InvalidOperationException($"La obra {item.IdObra} no está disponible para compra.");
+            // Crea cada orden mediante SP_CREAR_ORDEN_COMPRA (obras únicas)
+            ultimaOrdenId = await _repository.CreateOrdenViaSpAsync(request.IdCliente, item.IdObra);
 
-            var precioUnitario = obra.Precio ?? 0;
-            subtotal += precioUnitario * item.Cantidad;
-
-            detalles.Add(new DetalleOrden
+            if (request.PagarInmediatamente)
             {
-                IdObra = item.IdObra,
-                Cantidad = item.Cantidad,
-                PrecioUnitario = precioUnitario
-            });
+                var ordenCreada = await _repository.GetByIdAsync(ultimaOrdenId)
+                    ?? throw new InvalidOperationException("No se pudo recuperar la orden creada.");
+
+                var referencia = string.IsNullOrWhiteSpace(request.Referencia)
+                    ? $"REF-{Guid.NewGuid().ToString("N")[..8].ToUpper()}"
+                    : request.Referencia;
+
+                await _repository.RegistrarPagoViaSpAsync(ultimaOrdenId, request.IdMetodoPago, ordenCreada.Total, referencia);
+            }
         }
 
-        decimal impuesto = subtotal * 0.15m;
-        decimal total = subtotal + impuesto;
-
-        var orden = new OrdenCompra
-        {
-            IdCliente = request.IdCliente,
-            IdEstadoOrden = estadoPendiente.IdEstadoOrden,
-            IdMoneda = request.IdMoneda,
-            FechaOrden = DateTime.Now,
-            Subtotal = subtotal,
-            Impuesto = impuesto,
-            Total = total
-        };
-
-        var pago = new Pago
-        {
-            IdMetodoPago = request.IdMetodoPago,
-            Monto = total,
-            FechaPago = DateTime.Now,
-            Referencia = request.Referencia,
-            Estado = "completado"
-        };
-
-        var creada = await _repository.CreateAsync(orden, detalles, pago);
-        var resultado = await _repository.GetByIdAsync(creada.IdOrden);
+        var resultado = await _repository.GetByIdAsync(ultimaOrdenId);
         return _domainService.MapToResponse(resultado!);
+    }
+
+    public async Task<PagoRegistradoResponse> RegistrarPagoAsync(int idOrden, RegistrarPagoRequest request)
+    {
+        var referencia = string.IsNullOrWhiteSpace(request.Referencia)
+            ? $"REF-{Guid.NewGuid().ToString("N")[..8].ToUpper()}"
+            : request.Referencia;
+
+        var mensaje = await _repository.RegistrarPagoViaSpAsync(idOrden, request.IdMetodoPago, request.Monto, referencia);
+        var orden = await _repository.GetByIdAsync(idOrden)
+            ?? throw new KeyNotFoundException($"Orden {idOrden} no encontrada.");
+        var saldo = await _repository.GetSaldoPendienteAsync(idOrden);
+
+        return new PagoRegistradoResponse
+        {
+            IdOrden = orden.IdOrden,
+            EstadoOrden = orden.IdEstadoOrdenNavigation?.Nombre ?? string.Empty,
+            Mensaje = mensaje,
+            Total = orden.Total,
+            SaldoPendiente = saldo
+        };
     }
 }

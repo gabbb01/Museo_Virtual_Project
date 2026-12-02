@@ -17,23 +17,38 @@ public class AuthAppService : IAuthAppService
 
     public async Task<LoginResponse?> LoginAsync(LoginRequest request)
     {
-        var usuario = await _repository.GetByCorreoAsync(request.Correo);
+        var usuario = await _repository.GetByCorreoAsync(request.Correo.Trim().ToLower());
         if (usuario == null)
             return null;
 
-        var hash = _domainService.HashPassword(request.Contrasena);
-        if (!string.Equals(usuario.ContrasenaHash, hash, StringComparison.OrdinalIgnoreCase))
+        if (!_domainService.VerifyPassword(request.Contrasena, usuario.ContrasenaHash))
             return null;
 
         var vw = await _repository.GetUsuarioRoleByPersonaAsync(usuario.IdPersona);
-        return vw == null ? null : _domainService.MapToLoginResponse(vw);
+        if (vw == null)
+            return null;
+
+        var token = _domainService.GenerateJwtToken(vw, out var expiracion);
+        return _domainService.MapToLoginResponse(vw, token, expiracion);
     }
 
     public async Task<RegistroResponse> RegistroAsync(RegistroRequest request)
     {
+        var existente = await _repository.GetByCorreoAsync(request.Correo.Trim().ToLower());
+        if (existente != null)
+            throw new InvalidOperationException("Ya existe una cuenta registrada con ese correo electrónico.");
+
         var (persona, usuario) = _domainService.MapFromRegistroRequest(request);
         var creado = await _repository.RegisterAsync(persona, usuario);
         var vw = await _repository.GetUsuarioRoleByPersonaAsync(creado.IdPersona);
-        return _domainService.MapToRegistroResponse(vw!);
+
+        var token = _domainService.GenerateJwtToken(vw!, out var expiracion);
+        return _domainService.MapToRegistroResponse(vw!, token, expiracion);
+    }
+
+    public async Task<PerfilUsuarioResponse?> GetPerfilAsync(int idPersona)
+    {
+        var vw = await _repository.GetUsuarioRoleByPersonaAsync(idPersona);
+        return vw == null ? null : _domainService.MapToPerfilResponse(vw);
     }
 }

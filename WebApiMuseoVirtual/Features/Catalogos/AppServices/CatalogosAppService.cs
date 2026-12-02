@@ -42,4 +42,7 @@ public class CatalogosAppService : ICatalogosAppService
 
     public async Task<IEnumerable<Rol>> GetRolesAsync()
         => await _repository.GetRolesAsync();
+
+    public async Task<IEnumerable<Ciudad>> GetCiudadesAsync()
+        => await _repository.GetCiudadesAsync();
 }

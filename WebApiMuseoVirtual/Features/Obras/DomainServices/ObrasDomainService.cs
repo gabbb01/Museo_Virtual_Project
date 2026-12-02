@@ -8,12 +8,20 @@ public class ObrasDomainService : IObrasDomainService
 {
     public ObraResponse MapToResponse(Obra obra)
     {
+        var autor = obra.ObraArtista?.FirstOrDefault()?.IdArtistaNavigation?.NombreArtistico;
+
         return new ObraResponse
         {
             IdObra = obra.IdObra,
+            IdCategoria = obra.IdCategoria,
+            IdTecnica = obra.IdTecnica,
+            IdMovimiento = obra.IdMovimiento,
+            IdEstadoConservacion = obra.IdEstadoConservacion,
+            IdMoneda = obra.IdMoneda,
             Titulo = obra.Titulo,
             AnioCreacion = obra.AnioCreacion,
             Descripcion = obra.Descripcion,
+            Artista = autor,
             Categoria = obra.IdCategoriaNavigation?.Nombre ?? string.Empty,
             Tecnica = obra.IdTecnicaNavigation?.Nombre ?? string.Empty,
             Movimiento = obra.IdMovimientoNavigation?.Nombre,
@@ -83,6 +91,38 @@ public class ObrasDomainService : IObrasDomainService
             EnVenta = catalogo.EnVenta,
             Precio = catalogo.Precio,
             Moneda = catalogo.Moneda
+        };
+    }
+
+    public ObraMultimediaResponse MapMultimediaToResponse(ObraMultimedium media)
+    {
+        return new ObraMultimediaResponse
+        {
+            IdMultimedia = media.IdMultimedia,
+            IdObra = media.IdObra,
+            Tipo = media.Tipo,
+            Url = media.Url,
+            Descripcion = media.Descripcion,
+            EsPrincipal = media.EsPrincipal
+        };
+    }
+
+    public ValoracionResponse MapValoracionToResponse(Valoracion valoracion)
+    {
+        var persona = valoracion.IdUsuarioNavigation?.IdPersonaNavigation;
+        var nombre = persona != null
+            ? $"{persona.Pnombre} {persona.Papellido[..1]}."
+            : "Visitante";
+
+        return new ValoracionResponse
+        {
+            IdValoracion = valoracion.IdValoracion,
+            IdObra = valoracion.IdObra,
+            IdUsuario = valoracion.IdUsuario,
+            UsuarioNombre = nombre,
+            Puntuacion = valoracion.Puntuacion,
+            Comentario = valoracion.Comentario,
+            Fecha = valoracion.Fecha
         };
     }
 }

@@ -1,3 +1,5 @@
+using System.Data;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using WebApiMuseoVirtual.Infrastructure.Interfaces;
 using WebApiMuseoVirtual.Models;
@@ -15,7 +17,6 @@ public class OrdenesCompraRepository : IOrdenesCompraRepository
 
     public async Task<IEnumerable<VwResumenOrdenesCompra>> GetHistorialClienteAsync(int idCliente)
     {
-        // Obtenemos los ids de órdenes del cliente y luego filtramos la vista
         var idsOrdenes = await _context.OrdenCompras
             .Where(o => o.IdCliente == idCliente)
             .Select(o => o.IdOrden)
@@ -23,12 +24,16 @@ public class OrdenesCompraRepository : IOrdenesCompraRepository
 
         return await _context.VwResumenOrdenesCompras
             .Where(r => idsOrdenes.Contains(r.IdOrden))
+            .OrderByDescending(r => r.FechaOrden)
             .ToListAsync();
     }
 
     public async Task<OrdenCompra?> GetByIdAsync(int id)
     {
         return await _context.OrdenCompras
+            .AsNoTracking()
+            .Include(o => o.IdClienteNavigation)
+                .ThenInclude(c => c.IdPersonaNavigation)
             .Include(o => o.DetalleOrdens)
                 .ThenInclude(d => d.IdObraNavigation)
             .Include(o => o.Pagos)
@@ -37,38 +42,98 @@ public class OrdenesCompraRepository : IOrdenesCompraRepository
             .FirstOrDefaultAsync(o => o.IdOrden == id);
     }
 
-    public async Task<OrdenCompra> CreateAsync(OrdenCompra orden, IEnumerable<DetalleOrden> detalles, Pago pago)
+    public async Task<int> CreateOrdenViaSpAsync(int idCliente, int idObra)
     {
-        using var transaction = await _context.Database.BeginTransactionAsync();
+        var pIdOrden = new SqlParameter("@pnIdOrden", SqlDbType.Int) { Direction = ParameterDirection.Output };
+        var pTipoMensaje = new SqlParameter("@pnTipoMensaje", SqlDbType.Int) { Direction = ParameterDirection.Output };
+        var pMensaje = new SqlParameter("@pcMensaje", SqlDbType.VarChar, 100) { Direction = ParameterDirection.Output };
 
-        _context.OrdenCompras.Add(orden);
-        await _context.SaveChangesAsync();
+        await _context.Database.ExecuteSqlRawAsync(
+            "EXEC dbo.SP_CREAR_ORDEN_COMPRA @pnIdCliente, @pnIdObra, @pnIdOrden OUTPUT, @pnTipoMensaje OUTPUT, @pcMensaje OUTPUT",
+            new SqlParameter("@pnIdCliente", SqlDbType.Int) { Value = idCliente },
+            new SqlParameter("@pnIdObra", SqlDbType.Int) { Value = idObra },
+            pIdOrden,
+            pTipoMensaje,
+            pMensaje
+        );
 
-        foreach (var detalle in detalles)
+        var tipoMensaje = pTipoMensaje.Value is int t ? t : 1;
+        var mensaje = pMensaje.Value?.ToString() ?? "Error al crear la orden de compra.";
+        if (tipoMensaje != 0 || pIdOrden.Value == DBNull.Value)
+            throw new InvalidOperationException(mensaje);
+
+        return (int)pIdOrden.Value;
+    }
+
+    public async Task<string> RegistrarPagoViaSpAsync(int idOrden, int idMetodoPago, decimal monto, string? referencia)
+    {
+        var pTipoMensaje = new SqlParameter("@pnTipoMensaje", SqlDbType.Int) { Direction = ParameterDirection.Output };
+        var pMensaje = new SqlParameter("@pcMensaje", SqlDbType.VarChar, 100) { Direction = ParameterDirection.Output };
+
+        await _context.Database.ExecuteSqlRawAsync(
+            "EXEC dbo.SP_REGISTRAR_PAGO @pnIdOrden, @pnIdMetodoPago, @pnMonto, @pcReferencia, @pnTipoMensaje OUTPUT, @pcMensaje OUTPUT",
+            new SqlParameter("@pnIdOrden", SqlDbType.Int) { Value = idOrden },
+            new SqlParameter("@pnIdMetodoPago", SqlDbType.Int) { Value = idMetodoPago },
+            new SqlParameter("@pnMonto", SqlDbType.Decimal) { Precision = 12, Scale = 2, Value = monto },
+            new SqlParameter("@pcReferencia", SqlDbType.VarChar, 60) { Value = (object?)referencia ?? DBNull.Value },
+            pTipoMensaje,
+            pMensaje
+        );
+
+        var tipoMensaje = pTipoMensaje.Value is int t ? t : 1;
+        var mensaje = pMensaje.Value?.ToString() ?? "Error al registrar el pago.";
+        if (tipoMensaje != 0)
+            throw new InvalidOperationException(mensaje);
+
+        return mensaje;
+    }
+
+    public async Task<decimal> GetSaldoPendienteAsync(int idOrden)
+    {
+        var orden = await _context.OrdenCompras.AsNoTracking().FirstOrDefaultAsync(o => o.IdOrden == idOrden);
+        if (orden == null) return 0;
+
+        var pagado = await _context.Pagos
+            .Where(p => p.IdOrden == idOrden && p.Estado == "aprobado")
+            .SumAsync(p => (decimal?)p.Monto) ?? 0m;
+
+        return Math.Max(0m, orden.Total - pagado);
+    }
+
+    public async Task<Dictionary<int, decimal>> GetPagosAprobadosPorOrdenAsync(IEnumerable<int> idsOrdenes)
+    {
+        var ids = idsOrdenes.ToList();
+        if (ids.Count == 0) return new Dictionary<int, decimal>();
+
+        return await _context.Pagos
+            .Where(p => ids.Contains(p.IdOrden) && p.Estado == "aprobado")
+            .GroupBy(p => p.IdOrden)
+            .Select(g => new { IdOrden = g.Key, Pagado = g.Sum(x => x.Monto) })
+            .ToDictionaryAsync(x => x.IdOrden, x => x.Pagado);
+    }
+
+    public async Task EnsureClienteExistsAsync(int idPersona, string? direccionEnvio)
+    {
+        var cliente = await _context.Clientes.FirstOrDefaultAsync(c => c.IdPersona == idPersona);
+        if (cliente == null)
         {
-            detalle.IdOrden = orden.IdOrden;
-            _context.DetalleOrdens.Add(detalle);
+            var personaExists = await _context.Personas.AnyAsync(p => p.IdPersona == idPersona);
+            if (!personaExists)
+                throw new InvalidOperationException($"No existe la persona/cliente con ID {idPersona}.");
+
+            cliente = new Cliente
+            {
+                IdPersona = idPersona,
+                DireccionEnvio = direccionEnvio,
+                FechaAlta = DateTime.Now
+            };
+            _context.Clientes.Add(cliente);
+            await _context.SaveChangesAsync();
         }
-        await _context.SaveChangesAsync();
-
-        pago.IdOrden = orden.IdOrden;
-        pago.Monto = orden.Total;
-        _context.Pagos.Add(pago);
-        await _context.SaveChangesAsync();
-
-        await transaction.CommitAsync();
-        return orden;
-    }
-
-    public async Task<EstadoOrden?> GetEstadoOrdenByNombreAsync(string nombre)
-    {
-        return await _context.EstadoOrdens
-            .FirstOrDefaultAsync(e => e.Nombre.ToLower() == nombre.ToLower());
-    }
-
-    public async Task<Obra?> GetObraForOrderAsync(int idObra)
-    {
-        return await _context.Obras
-            .FirstOrDefaultAsync(o => o.IdObra == idObra && o.EnVenta && o.Activa);
+        else if (!string.IsNullOrWhiteSpace(direccionEnvio))
+        {
+            cliente.DireccionEnvio = direccionEnvio;
+            await _context.SaveChangesAsync();
+        }
     }
 }

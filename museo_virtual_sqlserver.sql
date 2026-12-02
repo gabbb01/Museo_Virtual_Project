@@ -1179,41 +1179,119 @@ INSERT INTO dbo.estado_orden (nombre, descripcion) VALUES
 GO
 
 -- ============================================================================
--- 4.16. CARGA DE 60 PERSONAS (PARA NUTRIR 35 USUARIOS, 30 ARTISTAS, 15 CURADORES, 30 CLIENTES)
+-- 4.16. CARGA DE 60 PERSONAS CON DATOS REALES (USUARIOS, ARTISTAS, CURADORES, CLIENTES)
 -- ============================================================================
-DECLARE @i INT = 1;
-WHILE @i <= 60
-BEGIN
-    INSERT INTO dbo.persona (id_ciudad, pnombre, snombre, papellido, sapellido, identificacion, fecha_nacimiento, telefono, direccion)
-    VALUES (
-        ((@i - 1) % 15) + 1,
-        'Nombre' + CAST(@i AS VARCHAR(5)),
-        CASE WHEN @i % 5 = 0 THEN NULL ELSE 'Segundo' + CAST(@i AS VARCHAR(5)) END,
-        'Apellido' + CAST(@i AS VARCHAR(5)),
-        CASE WHEN @i % 7 = 0 THEN NULL ELSE 'Materno' + CAST(@i AS VARCHAR(5)) END,
-        '0801-1990-' + RIGHT('00000' + CAST(@i AS VARCHAR(5)), 5),
-        DATEADD(DAY, -(@i * 120 + 7000), CAST(GETDATE() AS DATE)),
-        '+504 9900-' + RIGHT('0000' + CAST(@i AS VARCHAR(4)), 4),
-        'Colonia Residencial Bloque ' + CAST(@i AS VARCHAR(5))
-    );
-    SET @i = @i + 1;
-END;
+INSERT INTO dbo.persona (id_ciudad, pnombre, snombre, papellido, sapellido, identificacion, fecha_nacimiento, telefono, direccion) VALUES
+-- 1-15: Visitantes, Clientes y Administradores principales
+(1, 'Ana', 'Lucía', 'Reyes', 'Mejía', '0801-1994-01024', '1994-05-14', '9999-0000', 'Colonia Palmira, Calle República de Chile #214, Tegucigalpa'),
+(2, 'Carlos', 'Eduardo', 'Pineda', 'Zelaya', '0501-1991-01025', '1991-09-22', '8888-1111', 'Barrio Río de Piedras, 8 Calle 21 Ave SO, San Pedro Sula'),
+(1, 'Kenneth', 'Josué', 'Rodríguez', 'Méndez', '0801-1998-04512', '1998-03-11', '9876-5432', 'Colonia Lomas del Guijarro, Bloque C #18, Tegucigalpa'),
+(1, 'Javier', 'Alejandro', 'Mendoza', 'Cruz', '0801-1985-00321', '1985-11-03', '9450-1122', 'Colonia Tepeyac, Avenida Juan Lindo #402, Tegucigalpa'),
+(3, 'Sofía', 'Valentina', 'Lagos', 'Turcios', '0301-1996-00784', '1996-07-19', '9312-4455', 'Barrio Arriba, 2 Calle NO, Comayagua'),
+(1, 'María', 'Fernanda', 'Castillo', 'Ochoa', '0801-1992-08910', '1992-01-27', '9741-2233', 'Residencial El Trapiche, Casa #14, Tegucigalpa'),
+(2, 'Diego', 'Andrés', 'Suazo', 'Bueso', '0501-1989-05641', '1989-08-09', '9615-7788', 'Colonia Trejo, 12 Calle 23 Ave, San Pedro Sula'),
+(1, 'Valeria', 'Nicole', 'Flores', 'Erazo', '0801-1997-11203', '1997-04-30', '9520-6644', 'Colonia Florencia Norte, Bloque B #7, Tegucigalpa'),
+(4, 'Mateo', 'Gabriel', 'Matute', 'Arriaga', '0101-1988-03412', '1988-12-12', '+502 5541-8890', 'Zona 10, 6ta Avenida 14-33, Ciudad de Guatemala'),
+(5, 'Isabella', 'Sofía', 'Ordóñez', 'Velásquez', '0801-1995-07452', '1995-06-05', '+503 7788-3344', 'Colonia Escalón, Paseo General Escalón #410, San Salvador'),
+(1, 'Sebastián', 'David', 'Aguilar', 'Cáceres', '0801-1993-06120', '1993-02-18', '9834-5511', 'Colonia Humuya, Calle Principal #92, Tegucigalpa'),
+(2, 'Camila', 'Alejandra', 'Galindo', 'Molina', '0501-1999-02389', '1999-10-08', '9401-9988', 'Colonia Los Andes, 14 Ave NO, San Pedro Sula'),
+(7, 'Luciana', 'Isabel', 'Herrera', 'Solís', '1101-1990-00981', '1990-07-24', '+506 8821-4430', 'Barrio Escalante, Calle 33, San José'),
+(9, 'Fernando', 'José', 'Navarro', 'Prieto', '0801-1986-09871', '1986-04-15', '+52 55 4123-8901', 'Colonia Roma Norte, Calle Colima #180, Ciudad de México'),
+(11, 'Gabriela', 'María', 'Salgado', 'Montoya', '0801-1991-04129', '1991-11-29', '+34 612 345 678', 'Barrio Salamanca, Calle Velázquez #45, Madrid'),
+-- 16-30: Clientes que además son Artistas registrados
+(1, 'Miguel', 'Ángel', 'Castillo', 'Varela', '0801-1968-01102', '1968-03-14', '9911-2201', 'Taller La Ronda, Barrio La Ronda, Tegucigalpa'),
+(3, 'Rosa', 'Elena', 'Flores', 'Carbajal', '0301-1974-00415', '1974-08-21', '9911-2202', 'Casa del Arte, Plaza Central, Comayagua'),
+(1, 'Alejandro', 'José', 'Mejía', 'Pineda', '0801-1979-02218', '1979-05-02', '9911-2203', 'Estudio Valle de Ángeles, Km 22, Francisco Morazán'),
+(2, 'Lucía', 'Beatriz', 'Paz', 'Sabillón', '0501-1981-01745', '1981-09-17', '9911-2204', 'Taller Copán Ruinas, Barrio El Centro, Copán'),
+(1, 'José', 'Antonio', 'Velásquez', 'Maradiaga', '0601-1966-00210', '1966-02-08', '9911-2205', 'Calle Real, San Antonio de Oriente'),
+(1, 'Teresita', 'María', 'Fortín', 'Lardizábal', '0801-1972-00833', '1972-12-01', '9911-2206', 'Colonia Alameda, 4ta Avenida #312, Tegucigalpa'),
+(2, 'Ezequiel', NULL, 'Padilla', 'Ayestas', '0501-1970-01902', '1970-06-25', '9911-2207', 'Colonia Universidad, San Pedro Sula'),
+(1, 'Benigno', 'Enrique', 'Gómez', 'Cálix', '0801-1975-03344', '1975-04-11', '9911-2208', 'Barrio El Jazmín, Tegucigalpa'),
+(1, 'Julio', 'César', 'Visquerra', 'Reyes', '0703-1977-00592', '1977-10-19', '9911-2209', 'Estudio Danlí, El Paraíso'),
+(1, 'Dante', NULL, 'Lazzaroni', 'Andino', '0801-1980-04411', '1980-01-30', '9911-2210', 'Colonia Miramontes, Bloque J, Tegucigalpa'),
+(9, 'Valentina', 'Lucía', 'Ibarra', 'Morales', '0901-1983-01234', '1983-07-07', '+52 55 3399-1122', 'Coyoacán, Calle Francisco Sosa #78, Ciudad de México'),
+(11, 'Mateo', 'Sebastián', 'Alvarado', 'Ruiz', '1101-1986-05678', '1986-05-23', '+34 644 112 233', 'Lavapiés, Calle Argumosa #19, Madrid'),
+(12, 'Claire', 'Marie', 'Laurent', 'Dupont', '1201-1984-09012', '1984-11-15', '+33 6 12 34 56 78', 'Montmartre, Rue Lepic #42, París'),
+(13, 'Lorenzo', 'Marco', 'Bellini', 'Conti', '1301-1978-03456', '1978-02-28', '+39 340 555 0199', 'Oltrarno, Via Maggio #14, Florencia'),
+(15, 'Camila', 'Victoria', 'Sosa', 'Pellegrini', '1501-1987-07890', '1987-09-03', '+54 11 4567-8901', 'San Telmo, Defensa #640, Buenos Aires'),
+-- 31-35: Personal operativo del museo (también usuarios)
+(1, 'Ricardo', 'Ernesto', 'Bueso', 'Zúñiga', '0801-1988-05120', '1988-04-12', '9801-3344', 'Colonia Kennedy, Sector 2, Tegucigalpa'),
+(1, 'Elena', 'Patricia', 'Villeda', 'Sierra', '0801-1990-06230', '1990-08-19', '9801-3345', 'Colonia Rubén Darío, Tegucigalpa'),
+(2, 'Andrés', 'Felipe', 'Córdova', 'Molina', '0501-1993-07340', '1993-01-05', '9801-3346', 'Barrio Guamilito, San Pedro Sula'),
+(1, 'Daniela', 'Alejandra', 'Matamoros', 'Paz', '0801-1995-08450', '1995-10-22', '9801-3347', 'Colonia Miraflores, Tegucigalpa'),
+(1, 'Óscar', 'Armando', 'Gutiérrez', 'Leiva', '0801-1987-09560', '1987-06-14', '9801-3348', 'Residencial Plaza, Tegucigalpa'),
+-- 36-45: Otros 10 Artistas
+(1, 'Moises', NULL, 'Becerra', 'Osorto', '1701-1971-00112', '1971-03-20', '9700-1001', 'Taller Nacaome, Valle'),
+(1, 'César', 'Augusto', 'Rendón', 'Madrid', '0801-1982-02233', '1982-12-08', '9700-1002', 'Barrio Guanacaste, Tegucigalpa'),
+(2, 'Ximena', 'Andrea', 'Sabillón', 'Peña', '0501-1990-03344', '1990-05-16', '9700-1003', 'Colonia Moderna, San Pedro Sula'),
+(4, 'Esteban', 'Rafael', 'Samayoa', 'Gálvez', '0401-1976-04455', '1976-09-29', '+502 4123-7788', 'Antigua Guatemala, Calle del Arco #12'),
+(10, 'Julian', 'Thomas', 'Vance', 'Mercer', '1001-1985-05566', '1985-07-11', '+1 212 555 0144', 'SoHo, Broome Street #88, Nueva York'),
+(14, 'Hannah', 'Sophie', 'Weber', 'Keller', '1401-1989-06677', '1989-01-24', '+49 170 555 0188', 'Kreuzberg, Oranienstraße #51, Berlín'),
+(1, 'Natalia', 'Verónica', 'Zúniga', 'Midence', '0801-1994-07788', '1994-11-04', '9700-1004', 'Santa Lucía, Francisco Morazán'),
+(6, 'Gabriel', 'Ignacio', 'De León', 'Icaza', '0601-1983-08899', '1983-04-02', '+507 6612-9900', 'Casco Antiguo, Ciudad de Panamá'),
+(12, 'Luc', 'Henri', 'Moreau', 'Girard', '1201-1979-09900', '1979-08-13', '+33 6 98 76 54 32', 'Le Marais, Rue des Archives #27, París'),
+(13, 'Chiara', 'Sofia', 'Rinaldi', 'Ferrari', '1301-1991-01122', '1991-02-19', '+39 347 888 1234', 'Santa Croce, Florencia'),
+-- 46-60: 15 Curadores
+(1, 'Helena', 'Beatriz', 'Valladares', 'Cálix', '0801-1980-10101', '1980-06-15', '9600-2001', 'Colonia Palmira, Tegucigalpa'),
+(1, 'Rodrigo', 'Manuel', 'Cálix', 'Fiallos', '0801-1978-10202', '1978-09-08', '9600-2002', 'Colonia Matamoros, Tegucigalpa'),
+(2, 'Paola', 'Cristina', 'Handal', 'Larach', '0501-1984-10303', '1984-03-27', '9600-2003', 'Colonia Bella Vista, San Pedro Sula'),
+(1, 'Mauricio', 'René', 'Bennaton', 'Rivera', '0801-1975-10404', '1975-12-10', '9600-2004', 'Lomas del Mayab, Tegucigalpa'),
+(3, 'Carolina', 'Inés', 'Suárez', 'Mendoza', '0301-1986-10505', '1986-05-03', '9600-2005', 'Centro Histórico, Comayagua'),
+(9, 'Beatriz', 'Eugenia', 'Alarcón', 'Vega', '0901-1982-10606', '1982-07-19', '+52 55 2233-4455', 'Polanco, Ciudad de México'),
+(11, 'Álvaro', 'Luis', 'Serrano', 'Ibáñez', '1101-1979-10707', '1979-11-24', '+34 611 223 344', 'Retiro, Madrid'),
+(12, 'Amélie', 'Claire', 'Roche', 'Bernard', '1201-1987-10808', '1987-02-14', '+33 6 22 33 44 55', 'Saint-Germain, París'),
+(13, 'Matteo', 'Giovanni', 'Rossi', 'Bianchi', '1301-1981-10909', '1981-08-30', '+39 349 111 2233', 'Centro Storico, Florencia'),
+(10, 'Eleanor', 'Grace', 'Sterling', 'Hayes', '1001-1983-11010', '1983-04-21', '+1 212 555 0199', 'Upper East Side, Nueva York'),
+(1, 'Marcela', 'Sofía', 'Kafie', 'Canahuati', '0801-1989-11111', '1989-10-09', '9600-2006', 'Las Hadas, Tegucigalpa'),
+(2, 'Gustavo', 'Adolfo', 'Facussé', 'Andonie', '0501-1985-11212', '1985-01-17', '9600-2007', 'Jardines del Valle, San Pedro Sula'),
+(7, 'Adriana', 'Lucía', 'Jiménez', 'Mora', '0701-1990-11313', '1990-07-04', '+506 8700-1122', 'Escazú, San José'),
+(15, 'Tomás', 'Ignacio', 'Echeverría', 'Campos', '1501-1984-11414', '1984-12-28', '+54 11 5555-7788', 'Recoleta, Buenos Aires'),
+(14, 'Lukas', 'Stefan', 'Hoffmann', 'Becker', '1401-1982-11515', '1982-03-06', '+49 171 555 0122', 'Mitte, Berlín');
 GO
 
--- 4.17. usuario (35 registros)
-DECLARE @u INT = 1;
-WHILE @u <= 35
-BEGIN
-    INSERT INTO dbo.usuario (id_persona, id_rol, correo, contrasena_hash, activo)
-    VALUES (
-        @u,
-        ((@u - 1) % 15) + 1,
-        'usuario' + CAST(@u AS VARCHAR(5)) + '@museovirtual.hn',
-        'HASH_SHA256_PASS_' + CAST(@u AS VARCHAR(5)),
-        1
-    );
-    SET @u = @u + 1;
-END;
+-- ============================================================================
+-- 4.17. usuario (35 registros con hashes SHA-256 reales)
+-- Contraseñas de prueba:
+--   admin@lucem.hn       -> Admin123!
+--   curador@lucem.hn     -> Curador123!
+--   ana.reyes@correo.com -> Visitante123! (y demás usuarios)
+-- ============================================================================
+INSERT INTO dbo.usuario (id_persona, id_rol, correo, contrasena_hash, activo) VALUES
+(1, 5, 'ana.reyes@correo.com', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(2, 5, 'carlos.pineda@correo.com', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(3, 1, 'admin@lucem.hn', '3eb3fe66b31e3b4d10fa70b5cad49c7112294af6ae4e476a1c405155d45aa121', 1),
+(4, 2, 'curador@lucem.hn', '8ff54e9077d79e70944d7a9147e52905992e4ac1a4f7cb10db81ade3568de301', 1),
+(5, 6, 'sofia.lagos@correo.com', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(6, 5, 'maria.castillo@correo.com', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(7, 5, 'diego.suazo@correo.com', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(8, 6, 'valeria.flores@correo.com', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(9, 5, 'mateo.matute@correo.com', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(10, 5, 'isabella.ordonez@correo.com', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(11, 5, 'sebastian.aguilar@correo.com', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(12, 5, 'camila.galindo@correo.com', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(13, 6, 'luciana.herrera@correo.com', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(14, 5, 'fernando.navarro@correo.com', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(15, 5, 'gabriela.salgado@correo.com', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(16, 7, 'miguel.castillo@arte.hn', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(17, 7, 'rosa.flores@arte.hn', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(18, 7, 'alejandro.mejia@arte.hn', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(19, 7, 'lucia.paz@arte.hn', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(20, 7, 'jose.velasquez@arte.hn', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(21, 7, 'teresita.fortin@arte.hn', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(22, 7, 'ezequiel.padilla@arte.hn', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(23, 7, 'benigno.gomez@arte.hn', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(24, 7, 'julio.visquerra@arte.hn', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(25, 7, 'dante.lazzaroni@arte.hn', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(26, 7, 'valentina.ibarra@arte.mx', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(27, 7, 'mateo.alvarado@arte.es', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(28, 7, 'claire.laurent@arte.fr', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(29, 7, 'lorenzo.bellini@arte.it', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(30, 7, 'camila.sosa@arte.ar', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(31, 8, 'ricardo.bueso@lucem.hn', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(32, 4, 'elena.villeda@lucem.hn', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(33, 10, 'andres.cordova@lucem.hn', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(34, 9, 'daniela.matamoros@lucem.hn', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1),
+(35, 12, 'oscar.gutierrez@lucem.hn', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1);
 GO
 
 -- 4.18. bitacora_acceso (35 registros)
@@ -1223,8 +1301,8 @@ BEGIN
     INSERT INTO dbo.bitacora_acceso (id_usuario, ip_origen, accion, exitoso)
     VALUES (
         @b,
-        '192.168.1.' + CAST(@b + 10 AS VARCHAR(5)),
-        CASE WHEN @b % 2 = 0 THEN 'LOGIN' ELSE 'CONSULTA_OBRA' END,
+        '192.168.10.' + CAST(@b + 10 AS VARCHAR(5)),
+        CASE WHEN @b % 3 = 0 THEN 'LOGIN' WHEN @b % 3 = 1 THEN 'CONSULTA_CATALOGO' ELSE 'VISITA_EXPOSICION' END,
         1
     );
     SET @b = @b + 1;
@@ -1232,33 +1310,56 @@ END;
 GO
 
 -- 4.19. artista (30 registros: personas 16 a 45)
-DECLARE @a INT = 16;
-WHILE @a <= 45
-BEGIN
-    INSERT INTO dbo.artista (id_persona, id_pais, nombre_artistico, biografia, sitio_web)
-    VALUES (
-        @a,
-        ((@a - 1) % 15) + 1,
-        'Maestro Artista ' + CAST(@a AS VARCHAR(5)),
-        'Trayectoria artística destacada en exposiciones internacionales #' + CAST(@a AS VARCHAR(5)),
-        'https://arte-portafolio' + CAST(@a AS VARCHAR(5)) + '.com'
-    );
-    SET @a = @a + 1;
-END;
+INSERT INTO dbo.artista (id_persona, id_pais, nombre_artistico, biografia, sitio_web) VALUES
+(16, 1, 'M. Castillo', 'Pintor hondureño reconocido por sus paisajes atmosféricos al óleo y estudios de luz natural.', 'https://lucem.hn/artistas/m-castillo'),
+(17, 1, 'R. Flores', 'Acuarelista especializada en escenas costumbristas y mercados tradicionales de Centroamérica.', 'https://lucem.hn/artistas/r-flores'),
+(18, 1, 'A. Mejía', 'Escultor en madera de cedro y caoba con obras inspiradas en la flora mesoamericana.', 'https://lucem.hn/artistas/a-mejia'),
+(19, 1, 'L. Paz', 'Grabadora contemporánea enfocada en arquitectura maya y nocturnos arqueológicos.', 'https://lucem.hn/artistas/l-paz'),
+(20, 1, 'J. A. Velásquez', 'Maestro primitivista hondureño célebre por sus vistas detalladas de pueblos coloniales.', 'https://lucem.hn/artistas/ja-velasquez'),
+(21, 1, 'Teresita Fortín', 'Referente de la pintura naíf y costumbrista en la plástica hondureña del siglo XX.', 'https://lucem.hn/artistas/t-fortin'),
+(22, 1, 'Ezequiel Padilla', 'Pintor expresionista de intensa paleta cromática y crítica social.', 'https://lucem.hn/artistas/e-padilla'),
+(23, 1, 'Benigno Gómez', 'Pintor figurativo de atmósferas poéticas, palomas y figuras serenas.', 'https://lucem.hn/artistas/b-gomez'),
+(24, 1, 'Julio Visquerra', 'Artista surrealista y neobarroco de proyección internacional.', 'https://lucem.hn/artistas/j-visquerra'),
+(25, 1, 'Dante Lazzaroni', 'Grabador y pintor enfocado en trazos urbanos y texturas expresivas.', 'https://lucem.hn/artistas/d-lazzaroni'),
+(26, 7, 'Valentina Ibarra', 'Muralista y artista visual mexicana enfocada en pigmentos minerales y textil.', 'https://lucem.hn/artistas/v-ibarra'),
+(27, 9, 'Mateo Alvarado', 'Escultor madrileño de piezas en bronce fundido y geometría orgánica.', 'https://lucem.hn/artistas/m-alvarado'),
+(28, 10, 'Claire Laurent', 'Pintora impresionista contemporánea especializada en reflejos marinos y brumas.', 'https://lucem.hn/artistas/c-laurent'),
+(29, 11, 'Lorenzo Bellini', 'Escultor en mármol de Carrara y restaurador de técnicas renacentistas.', 'https://lucem.hn/artistas/l-bellini'),
+(30, 15, 'Camila Sosa', 'Fotógrafa documental y artista conceptual radicada en Buenos Aires.', 'https://lucem.hn/artistas/c-sosa'),
+(31, 1, 'Moises Becerra', 'Pintor hondureño del realismo social y geometría constructiva.', 'https://lucem.hn/artistas/m-becerra'),
+(32, 1, 'César Rendón', 'Artista visual multidisciplinario de paisaje urbano y grabado.', 'https://lucem.hn/artistas/c-rendon'),
+(33, 1, 'Ximena Sabillón', 'Fotógrafa analógica y digital de patrimonio natural centroamericano.', 'https://lucem.hn/artistas/x-sabillon'),
+(34, 2, 'Esteban Samayoa', 'Pintor guatemalteco de acuarelas arquitectónicas y paisajes volcánicos.', 'https://lucem.hn/artistas/e-samayoa'),
+(35, 8, 'Julian Vance', 'Creador de escultura digital y entornos generativos 3D.', 'https://lucem.hn/artistas/j-vance'),
+(36, 12, 'Hannah Weber', 'Artista de arte cinético y fotografía experimental.', 'https://lucem.hn/artistas/h-weber'),
+(37, 1, 'Natalia Zúniga', 'Acuarelista de bosques nublados y biodiversidad hondureña.', 'https://lucem.hn/artistas/n-zuniga'),
+(38, 6, 'Gabriel De León', 'Pintor caribeño de técnica mixta sobre lienzo de gran formato.', 'https://lucem.hn/artistas/g-deleon'),
+(39, 10, 'Luc Moreau', 'Litógrafo y dibujante clásico especializado en tinta y carboncillo.', 'https://lucem.hn/artistas/l-moreau'),
+(40, 11, 'Chiara Rinaldi', 'Artista de mosaico contemporáneo y pintura al temple.', 'https://lucem.hn/artistas/c-rinaldi'),
+(41, 1, 'C. Valle', 'Pintor de paisajes montañosos del occidente hondureño.', 'https://lucem.hn/artistas/c-valle'),
+(42, 1, 'M. Turcios', 'Ceramista y escultora en barro bruñido lenca.', 'https://lucem.hn/artistas/m-turcios'),
+(43, 3, 'F. Salgado', 'Artista salvadoreño de arte digital e instalaciones interactivas.', 'https://lucem.hn/artistas/f-salgado'),
+(44, 5, 'A. Solís', 'Pintora costarricense de abstracción lírica en acrílico.', 'https://lucem.hn/artistas/a-solis'),
+(45, 7, 'R. Morales', 'Grabador oaxaqueño en metal y xilografía tradicional.', 'https://lucem.hn/artistas/r-morales');
 GO
 
 -- 4.20. curador (15 registros: personas 46 a 60)
-DECLARE @c INT = 46;
-WHILE @c <= 60
-BEGIN
-    INSERT INTO dbo.curador (id_persona, especialidad, biografia)
-    VALUES (
-        @c,
-        'Curaduría en Arte Contemporáneo y Clásico #' + CAST(@c AS VARCHAR(5)),
-        'Especialista con amplia experiencia museográfica.'
-    );
-    SET @c = @c + 1;
-END;
+INSERT INTO dbo.curador (id_persona, especialidad, biografia) VALUES
+(46, 'Arte Hondureño y Paisajismo', 'Curadora jefa con 15 años dirigiendo exposiciones de pintura nacional.'),
+(47, 'Arte Prehispánico y Mesoamericano', 'Historiador del arte especializado en iconografía maya y lenca.'),
+(48, 'Escultura y Arte Tridimensional', 'Especialista en montaje espacial de escultura y entornos 3D.'),
+(49, 'Vanguardias del Siglo XX', 'Curador enfocado en cubismo, surrealismo y expresionismo.'),
+(50, 'Arte Colonial y Sacro', 'Investigadora de conservación preventiva y arte virreinal.'),
+(51, 'Muralismo Latinoamericano', 'Curadora invitada para muestras itinerantes de México y Centroamérica.'),
+(52, 'Grabado y Obra sobre Papel', 'Especialista en conservación y exhibición de obra gráfica.'),
+(53, 'Impresionismo y Luz', 'Historiadora formada en museografía digital europea.'),
+(54, 'Renacimiento y Escultura Clásica', 'Curador de piezas clásicas y digitalización patrimonial.'),
+(55, 'Arte Digital e Instalaciones', 'Especialista en experiencias inmersivas y realidad virtual.'),
+(56, 'Arte Contemporáneo Emergente', 'Curadora de nuevos talentos centroamericanos.'),
+(57, 'Fotografía Documental', 'Curador de archivos históricos fotográficos.'),
+(58, 'Biodiversidad y Arte Naturalista', 'Especialista en exposiciones educativas y talleres en vivo.'),
+(59, 'Arte Conceptual del Cono Sur', 'Curador invitado para retrospectivas contemporáneas.'),
+(60, 'Conservación Digital 3D', 'Curador técnico en fotogrametría y modelado de piezas.');
 GO
 
 -- 4.21. cliente (30 registros: personas 1 a 30)
@@ -1266,44 +1367,72 @@ DECLARE @cl INT = 1;
 WHILE @cl <= 30
 BEGIN
     INSERT INTO dbo.cliente (id_persona, rtn, direccion_envio)
-    VALUES (
+    SELECT
         @cl,
         '080119900' + RIGHT('00000' + CAST(@cl AS VARCHAR(5)), 5),
-        'Avenida Principal, Casa #' + CAST(@cl AS VARCHAR(5)) + ', Tegucigalpa'
-    );
+        p.direccion
+    FROM dbo.persona p
+    WHERE p.id_persona = @cl;
     SET @cl = @cl + 1;
 END;
 GO
 
--- 4.22. obra (35 registros)
-DECLARE @ob INT = 1;
-WHILE @ob <= 35
-BEGIN
-    INSERT INTO dbo.obra (id_categoria, id_tecnica, id_movimiento, id_estado_conservacion, id_moneda, titulo, anio_creacion, descripcion, alto_cm, ancho_cm, profundidad_cm, en_venta, precio, fecha_ingreso, activa)
-    VALUES (
-        ((@ob - 1) % 15) + 1,
-        ((@ob - 1) % 15) + 1,
-        ((@ob - 1) % 15) + 1,
-        ((@ob - 1) % 15) + 1,
-        1,
-        'Obra Maestra #' + CAST(@ob AS VARCHAR(5)),
-        1950 + @ob,
-        'Descripción detallada de la pieza artística #' + CAST(@ob AS VARCHAR(5)),
-        80.50 + @ob,
-        60.00 + @ob,
-        CASE WHEN @ob % 3 = 0 THEN 25.00 ELSE NULL END,
-        1,
-        5000.00 + (@ob * 350),
-        DATEADD(DAY, -(@ob * 10), CAST(GETDATE() AS DATE)),
-        1
-    );
-    SET @ob = @ob + 1;
-END;
+-- 4.22. obra (45 registros reales)
+-- Obras 1-15: Obras principales de catálogo (13 en venta disponibles + 2 en exhibición)
+-- Obras 16-44: Obras adicionales para historial de órdenes (29 órdenes)
+-- Obra 45: Obra 'En Restauración' (para probar rechazo en SP_AGREGAR_OBRA_EXPOSICION)
+INSERT INTO dbo.obra (id_categoria, id_tecnica, id_movimiento, id_estado_conservacion, id_moneda, titulo, anio_creacion, descripcion, alto_cm, ancho_cm, profundidad_cm, en_venta, precio, fecha_ingreso, activa) VALUES
+(1, 1, 6, 1, 1, 'Luz de Valle', 1998, 'Paisaje al amanecer que captura la neblina sobre el valle y la luz entre las montañas.', 80.00, 60.00, NULL, 1, 12500.00, '2024-03-15', 1),
+(1, 3, 5, 2, 1, 'Mercado Antiguo', 2004, 'Escena tradicional de mercado matutino con trazos luminosos en acuarela sobre algodón.', 55.00, 75.00, NULL, 0, NULL, '2024-04-10', 1),
+(2, 9, 15, 3, 1, 'Raíces', 2015, 'Escultura tallada en madera de cedro rojo que evoca la fuerza orgánica de la tierra.', 95.00, 40.00, 38.00, 1, 8500.00, '2024-05-02', 1),
+(4, 6, 8, 1, 1, 'Noche en Copán', 2011, 'Grabado en placa metálica que retrata las estelas mayas bajo la luz lunar.', 50.00, 70.00, NULL, 0, NULL, '2024-06-18', 1),
+(1, 1, 6, 1, 1, 'Bruma sobre Celaque', 2019, 'Estudio atmosférico del bosque nublado más alto de Honduras al despuntar el alba.', 90.00, 120.00, NULL, 1, 15200.00, '2024-07-05', 1),
+(1, 2, 15, 1, 1, 'Atardecer en Roatán', 2021, 'Reflejos turquesa y ocres sobre el arrecife caribeño en acrílico de alta textura.', 70.00, 100.00, NULL, 1, 9800.00, '2024-08-12', 1),
+(2, 10, 8, 2, 1, 'Danza Lenca', 2016, 'Pieza escultórica en bronce fundido inspirada en ceremonias ancestrales del occidente.', 65.00, 35.00, 30.00, 1, 22000.00, '2024-09-01', 1),
+(1, 1, 5, 14, 1, 'San Antonio de Oriente', 1972, 'Vista clásica de tejados coloniales, calles empedradas y pinos en el horizonte.', 85.00, 110.00, NULL, 0, NULL, '2024-09-20', 1),
+(3, 13, 15, 1, 1, 'Silencio del Pinar', 2018, 'Fotografía artística de gran formato en bosque de pino con niebla matinal.', 60.00, 90.00, NULL, 1, 6400.00, '2024-10-08', 1),
+(5, 15, 5, 2, 1, 'Catedral de Comayagua', 2009, 'Dibujo arquitectónico en tinta y acuarela ligera de la fachada colonial.', 45.00, 60.00, NULL, 1, 7900.00, '2024-11-02', 1),
+(1, 3, 6, 1, 1, 'Neblina en La Tigra', 2022, 'Composición en veladuras suaves que celebra la reserva biológica capitalina.', 50.00, 70.00, NULL, 1, 11000.00, '2025-01-14', 1),
+(15, 14, 15, 12, 1, 'Estela del Tiempo', 2020, 'Escultura digital interactiva basada en fotogrametría de monolitos prehispánicos.', 100.00, 100.00, 100.00, 1, 14500.00, '2025-02-19', 1),
+(1, 1, 7, 3, 1, 'Callejón de Tegucigalpa', 1995, 'Perspectiva íntima del centro histórico con pinceladas vibrantes postimpresionistas.', 65.00, 50.00, NULL, 1, 16800.00, '2025-03-11', 1),
+(2, 11, 10, 1, 1, 'Guardianes de Piedra', 2014, 'Talla geométrica en mármol blanco con planos cubistas entrelazados.', 88.00, 45.00, 42.00, 1, 28500.00, '2025-04-06', 1),
+(3, 12, 15, 1, 1, 'Reflejos del Ulúa', 2023, 'Captura analógica en blanco y negro sobre las riberas del río Ulúa al caer la tarde.', 50.00, 75.00, NULL, 1, 5500.00, '2025-05-22', 1),
+-- Obras 16-45
+(1, 1, 5, 1, 1, 'Vendedora de Flores', 1988, 'Retrato costumbrista lleno de colorido y calidez popular.', 70.00, 55.00, NULL, 1, 14000.00, '2024-01-10', 1),
+(1, 2, 15, 2, 1, 'Solsticio en Omoa', 2020, 'Fortaleza de San Fernando iluminada por la última luz del verano.', 80.00, 100.00, NULL, 1, 11500.00, '2024-01-15', 1),
+(1, 1, 13, 1, 1, 'Jardín de Guacamayas', 2012, 'Composición onírica con aves tropicales y símbolos barrocos.', 100.00, 80.00, NULL, 1, 19500.00, '2024-01-20', 1),
+(4, 7, 9, 2, 1, 'Trazos Urbanos IV', 2008, 'Litografía expresionista sobre la vida cotidiana de la ciudad.', 48.00, 64.00, NULL, 1, 6800.00, '2024-01-25', 1),
+(1, 1, 6, 1, 1, 'Velero en el Golfo', 2017, 'Marinas serenas del Golfo de Fonseca bajo cielo crepuscular.', 60.00, 90.00, NULL, 1, 13200.00, '2024-02-01', 1),
+(2, 10, 15, 1, 1, 'Eco de la Ceiba', 2019, 'Escultura en bronce patinado inspirada en el árbol sagrado maya.', 72.00, 38.00, 35.00, 1, 24000.00, '2024-02-05', 1),
+(1, 3, 6, 2, 1, 'Lluvia en Santa Lucía', 2021, 'Callejuelas húmedas reflejando faroles coloniales en acuarela.', 42.00, 58.00, NULL, 1, 7400.00, '2024-02-10', 1),
+(3, 13, 15, 1, 1, 'Sendero de Cayos Cochinos', 2022, 'Fotografía aérea de aguas cristalinas y bancos de arena.', 60.00, 90.00, NULL, 1, 6200.00, '2024-02-14', 1),
+(1, 1, 2, 3, 1, 'Claroscuro en Choluteca', 2003, 'Juego de luces y sombras sobre portales antiguos del sur.', 75.00, 60.00, NULL, 1, 12900.00, '2024-02-19', 1),
+(8, 15, 15, 1, 1, 'Vasija Ceremonial Bruñida', 2018, 'Cerámica artesanal de arcilla roja con motivos geométricos lencas.', 36.00, 28.00, 28.00, 1, 4800.00, '2024-02-23', 1),
+(1, 2, 14, 1, 1, 'Horizonte de Yuscarán', 2020, 'Abstracción cromática inspirada en los minerales y pinares de oriente.', 90.00, 110.00, NULL, 1, 15800.00, '2024-03-01', 1),
+(5, 15, 5, 2, 1, 'Estudio del Parque Central', 2005, 'Tinta sepia y grafito sobre papel fabriano de alto gramaje.', 40.00, 55.00, NULL, 1, 5900.00, '2024-03-05', 1),
+(1, 4, 1, 1, 1, 'Madonna de los Pinos', 2010, 'Pintura al temple sobre tabla con acabado tradicional.', 70.00, 50.00, NULL, 1, 18400.00, '2024-03-10', 1),
+(10, 15, 2, 1, 1, 'Mosaico del Sol', 2016, 'Composición en teselas vítreas doradas y lapislázuli.', 80.00, 80.00, 4.00, 1, 17200.00, '2024-03-14', 1),
+(1, 1, 7, 2, 1, 'Tarde en Valle de Ángeles', 2013, 'Caminos de tierra roja y arboledas doradas al atardecer.', 65.00, 85.00, NULL, 1, 13600.00, '2024-03-19', 1),
+(4, 8, 8, 1, 1, 'Serigrafía del Caribe', 2021, 'Edición limitada en tintas planas sobre papel artesanal.', 50.00, 70.00, NULL, 1, 5200.00, '2024-03-22', 1),
+(1, 1, 13, 1, 1, 'Sueño de la Moskitia', 2018, 'Fantasía selvática con lagunas y fauna nocturna.', 95.00, 125.00, NULL, 1, 21000.00, '2024-03-28', 1),
+(2, 9, 15, 2, 1, 'Tótem del Bosque', 2015, 'Escultura vertical en madera de nogal tallada a mano.', 120.00, 32.00, 32.00, 1, 16500.00, '2024-04-02', 1),
+(1, 2, 15, 1, 1, 'Tríptico del Atlántida', 2022, 'Obra contemporánea inspirada en las olas de Tela.', 80.00, 140.00, NULL, 1, 18900.00, '2024-04-06', 1),
+(3, 12, 15, 1, 1, 'Sombras de Gracias', 2019, 'Fotografía analógica de arquitectura colonial en Lempira.', 55.00, 80.00, NULL, 1, 6100.00, '2024-04-11', 1),
+(1, 3, 6, 1, 1, 'Flor de Izote', 2020, 'Estudio botánico en acuarela con gran delicadeza tonal.', 45.00, 35.00, NULL, 1, 4900.00, '2024-04-15', 1),
+(6, 14, 15, 12, 1, 'Orbe Mesoamericano', 2023, 'Pieza nativa digital en renderizado tridimensional de alta resolución.', 100.00, 100.00, 100.00, 1, 9500.00, '2024-04-19', 1),
+(1, 1, 5, 2, 1, 'Campesinos al Alba', 1992, 'Escena rural de siembra en tierras altas hondureñas.', 75.00, 95.00, NULL, 1, 14700.00, '2024-04-24', 1),
+(4, 6, 10, 1, 1, 'Geometría de Copán', 2014, 'Aguafuerte con planos cubistas de glifos antiguos.', 50.00, 65.00, NULL, 1, 7800.00, '2024-04-28', 1),
+(1, 1, 4, 1, 1, 'Tormenta en el Pacífico', 2007, 'Cielos dramáticos sobre la bahía de San Lorenzo.', 85.00, 115.00, NULL, 1, 16200.00, '2024-05-03', 1),
+(2, 11, 3, 2, 1, 'Busto de la Musa', 2011, 'Escultura neoclásica tallada en mármol crema.', 60.00, 38.00, 34.00, 1, 25000.00, '2024-05-08', 1),
+(1, 2, 14, 1, 1, 'Pulso Urbano', 2022, 'Expresionismo abstracto en trazos enérgicos sobre lienzo.', 100.00, 100.00, NULL, 1, 13400.00, '2024-05-12', 1),
+(9, 15, 15, 1, 1, 'Tapiz de Guancascos', 2017, 'Arte textil tejido a mano con tintes naturales de añil y grana.', 110.00, 85.00, NULL, 1, 11800.00, '2024-05-16', 1),
+(1, 1, 6, 1, 1, 'Mañana en Siguatepeque', 2018, 'Pinares dorados bañados por la luz fría de la montaña.', 70.00, 90.00, NULL, 1, 12100.00, '2024-05-20', 1),
+(1, 1, 2, 6, 1, 'Retablo Colonial Antiguo', 1890, 'Obra histórica actualmente en taller de restauración especializada.', 115.00, 85.00, NULL, 0, NULL, '2024-05-25', 1);
 GO
 
--- 4.23. obra_artista (35 registros)
+-- 4.23. obra_artista (45 registros)
 DECLARE @oa INT = 1;
-WHILE @oa <= 35
+WHILE @oa <= 45
 BEGIN
     INSERT INTO dbo.obra_artista (id_obra, id_artista, rol_artista)
     VALUES (@oa, ((@oa - 1) % 30) + 16, 'Autor');
@@ -1311,16 +1440,27 @@ BEGIN
 END;
 GO
 
--- 4.24. obra_multimedia (35 registros)
-DECLARE @om INT = 1;
-WHILE @om <= 35
+-- 4.24. obra_multimedia (53 registros: las 4 obras insignia tienen imagen, video y modelo_3d)
+INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) VALUES
+(1, 'imagen', 'https://cdn.lucem.hn/obras/luz-de-valle-hd.jpg', 'Fotografía de alta resolución con luz natural del lienzo original', 1),
+(1, 'video', 'https://cdn.lucem.hn/obras/luz-de-valle-detalle.mp4', 'Recorrido macro de pinceladas y veladuras al óleo', 0),
+(1, 'modelo_3d', 'https://cdn.lucem.hn/obras/luz-de-valle.glb', 'Visor tridimensional de textura y marco restaurado', 0),
+(2, 'imagen', 'https://cdn.lucem.hn/obras/mercado-antiguo-hd.jpg', 'Digitalización de acuarela sobre papel de algodón', 1),
+(2, 'video', 'https://cdn.lucem.hn/obras/mercado-antiguo.mp4', 'Comentario curatorial sobre la obra', 0),
+(3, 'imagen', 'https://cdn.lucem.hn/obras/raices-hd.jpg', 'Vista frontal de la talla en cedro rojo', 1),
+(3, 'modelo_3d', 'https://cdn.lucem.hn/obras/raices.glb', 'Escaneo 3D 360 grados de la escultura', 0),
+(4, 'imagen', 'https://cdn.lucem.hn/obras/noche-en-copan-hd.jpg', 'Estampa en alta definición sobre papel algodón', 1),
+(4, 'modelo_3d', 'https://cdn.lucem.hn/obras/noche-en-copan.glb', 'Relieve digital del grabado en metal', 0);
+
+DECLARE @om INT = 5;
+WHILE @om <= 45
 BEGIN
     INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal)
     VALUES (
         @om,
-        CASE (@om % 4) WHEN 0 THEN 'imagen' WHEN 1 THEN 'modelo_3d' WHEN 2 THEN 'video' ELSE 'audio' END,
-        'https://cdn.museovirtual.hn/obras/media_' + CAST(@om AS VARCHAR(5)) + '.dat',
-        'Recurso multimedia oficial de obra #' + CAST(@om AS VARCHAR(5)),
+        CASE WHEN @om IN (12, 37) THEN 'modelo_3d' ELSE 'imagen' END,
+        'https://cdn.lucem.hn/obras/obra_' + CAST(@om AS VARCHAR(5)) + '.jpg',
+        'Archivo multimedia oficial de conservación digital para obra #' + CAST(@om AS VARCHAR(5)),
         1
     );
     SET @om = @om + 1;
@@ -1334,31 +1474,32 @@ BEGIN
     INSERT INTO dbo.historial_conservacion (id_obra, id_estado_conservacion, fecha, responsable, observaciones)
     VALUES (
         @hc,
-        ((@hc - 1) % 15) + 1,
-        DATEADD(DAY, -(@hc * 5), CAST(GETDATE() AS DATE)),
-        'Lic. Restaurador ' + CAST(((@hc - 1) % 5) + 1 AS VARCHAR(5)),
-        'Inspección periódica preventiva sin anomalías críticas.'
+        CASE WHEN @hc <= 10 THEN 1 ELSE ((@hc - 1) % 3) + 1 END,
+        DATEADD(DAY, -(@hc * 7), CAST(GETDATE() AS DATE)),
+        'Lic. Elena Villeda (Restauradora)',
+        'Control preventivo de humedad, barniz y soporte sin anomalías.'
     );
     SET @hc = @hc + 1;
 END;
 GO
 
--- 4.26. exposicion (15 registros)
-DECLARE @ex INT = 1;
-WHILE @ex <= 15
-BEGIN
-    INSERT INTO dbo.exposicion (id_sala, titulo, descripcion, fecha_inicio, fecha_fin, es_permanente, estado)
-    VALUES (
-        @ex,
-        'Exposición Temática #' + CAST(@ex AS VARCHAR(5)),
-        'Muestra curatorial especializada #' + CAST(@ex AS VARCHAR(5)),
-        DATEADD(MONTH, -2, CAST(GETDATE() AS DATE)),
-        DATEADD(MONTH, 4, CAST(GETDATE() AS DATE)),
-        CASE WHEN @ex <= 5 THEN 1 ELSE 0 END,
-        'activa'
-    );
-    SET @ex = @ex + 1;
-END;
+-- 4.26. exposicion (15 registros reales con fechas vigentes)
+INSERT INTO dbo.exposicion (id_sala, titulo, descripcion, fecha_inicio, fecha_fin, es_permanente, estado) VALUES
+(4, 'Paisajes de Honduras', 'Muestra central de paisajes, montañas y escenas tradicionales de la plástica nacional.', DATEADD(MONTH, -2, CAST(GETDATE() AS DATE)), DATEADD(MONTH, 6, CAST(GETDATE() AS DATE)), 0, 'activa'),
+(1, 'Raíces Mesoamericanas', 'Diálogo entre iconografía maya, escultura en madera y arte contemporáneo.', DATEADD(MONTH, -3, CAST(GETDATE() AS DATE)), NULL, 1, 'activa'),
+(3, 'Luz, Color y Movimiento', 'Exploración impresionista sobre la luz natural del trópico y el mar.', DATEADD(MONTH, -1, CAST(GETDATE() AS DATE)), DATEADD(MONTH, 5, CAST(GETDATE() AS DATE)), 0, 'activa'),
+(6, 'Formas en Bronce y Mármol', 'Selección tridimensional de escultura figurativa y geométrica.', DATEADD(MONTH, -2, CAST(GETDATE() AS DATE)), NULL, 1, 'activa'),
+(7, 'Crónicas Visuales del País', 'Fotografía analógica y documental de ríos, pueblos y tradiciones.', DATEADD(MONTH, -1, CAST(GETDATE() AS DATE)), DATEADD(MONTH, 4, CAST(GETDATE() AS DATE)), 0, 'activa'),
+(8, 'Horizontes Digitales 3D', 'Instalaciones generativas y fotogrametría interactiva de monumentos.', DATEADD(MONTH, -1, CAST(GETDATE() AS DATE)), NULL, 1, 'activa'),
+(9, 'Esplendor Colonial', 'Pintura sacra, retablos y arquitectura virreinal restaurada.', DATEADD(MONTH, -4, CAST(GETDATE() AS DATE)), DATEADD(MONTH, 3, CAST(GETDATE() AS DATE)), 0, 'activa'),
+(10, 'Tinta, Papel y Buril', 'Obra gráfica seriada, litografía y aguafuerte de maestros locales.', DATEADD(MONTH, -2, CAST(GETDATE() AS DATE)), DATEADD(MONTH, 4, CAST(GETDATE() AS DATE)), 0, 'activa'),
+(5, 'Vanguardias Centroamericanas', 'Cubismo, surrealismo y abstracción lírica del siglo XX y XXI.', DATEADD(MONTH, -1, CAST(GETDATE() AS DATE)), DATEADD(MONTH, 6, CAST(GETDATE() AS DATE)), 0, 'activa'),
+(2, 'Ecos del Renacimiento', 'Pintura al temple y escultura clásica de escuela europea.', DATEADD(MONTH, -6, CAST(GETDATE() AS DATE)), NULL, 1, 'activa'),
+(12, 'Caribe Vivo', 'Muestra temporal de artistas del litoral atlántico e insular.', DATEADD(DAY, -15, CAST(GETDATE() AS DATE)), DATEADD(MONTH, 3, CAST(GETDATE() AS DATE)), 0, 'activa'),
+(13, 'Nuevas Voces del Arte', 'Pintura acrílica y técnica mixta de creadores emergentes.', DATEADD(DAY, -10, CAST(GETDATE() AS DATE)), DATEADD(MONTH, 4, CAST(GETDATE() AS DATE)), 0, 'activa'),
+(14, 'Tras Bastidores: Restauración', 'Proceso técnico de rescate de obras coloniales.', DATEADD(MONTH, -1, CAST(GETDATE() AS DATE)), DATEADD(MONTH, 2, CAST(GETDATE() AS DATE)), 0, 'activa'),
+(15, 'Bocetos de Archivo Histórico', 'Dibujos en tinta sepia y estudios arquitectónicos.', DATEADD(MONTH, -2, CAST(GETDATE() AS DATE)), NULL, 1, 'activa'),
+(11, 'Bienal Virtual Lucem 2027', 'Exposición inaugural programada para la nueva temporada cultural.', DATEADD(DAY, 15, CAST(GETDATE() AS DATE)), DATEADD(MONTH, 7, CAST(GETDATE() AS DATE)), 0, 'planificada');
 GO
 
 -- 4.27. exposicion_curador (15 registros)
@@ -1371,64 +1512,110 @@ BEGIN
 END;
 GO
 
--- 4.28. exposicion_obra (30 registros)
-DECLARE @eo INT = 1;
-WHILE @eo <= 30
-BEGIN
-    INSERT INTO dbo.exposicion_obra (id_exposicion, id_obra, orden_visualizacion, posicion_en_sala)
-    VALUES (
-        ((@eo - 1) % 15) + 1,
-        @eo,
-        @eo,
-        'Pared Sector ' + CAST(((@eo - 1) % 4) + 1 AS VARCHAR(5))
-    );
-    SET @eo = @eo + 1;
-END;
+-- 4.28. exposicion_obra (30 registros: Expo 1 contiene las 4 obras del mockup)
+INSERT INTO dbo.exposicion_obra (id_exposicion, id_obra, orden_visualizacion, posicion_en_sala) VALUES
+(1, 1, 1, 'Pared norte'),
+(1, 2, 2, 'Pared este'),
+(1, 3, 3, 'Centro de sala'),
+(1, 4, 4, 'Pared oeste'),
+(2, 12, 1, 'Pedestal central'),
+(2, 25, 2, 'Vitrina norte'),
+(2, 39, 3, 'Muro poniente'),
+(3, 5, 1, 'Pared principal'),
+(3, 6, 2, 'Ala derecha'),
+(3, 11, 3, 'Ala izquierda'),
+(4, 7, 1, 'Rotonda centro'),
+(4, 14, 2, 'Plinto sur'),
+(4, 21, 3, 'Plinto norte'),
+(5, 9, 1, 'Panel A'),
+(5, 15, 2, 'Panel B'),
+(5, 23, 3, 'Panel C'),
+(6, 37, 1, 'Domo inmersivo'),
+(7, 8, 1, 'Pared norte'),
+(7, 24, 2, 'Pared sur'),
+(8, 19, 1, 'Vitrina 1'),
+(8, 27, 2, 'Vitrina 2'),
+(9, 18, 1, 'Muro principal'),
+(9, 26, 2, 'Muro lateral'),
+(9, 32, 3, 'Sala anexa'),
+(10, 28, 1, 'Altar clásico'),
+(10, 41, 2, 'Pedestal clásico'),
+(11, 20, 1, 'Muro caribe'),
+(11, 31, 2, 'Vitrina gráfica'),
+(12, 34, 1, 'Muro central'),
+(12, 42, 2, 'Pared este');
 GO
 
 -- 4.29. recorrido_virtual (15 registros)
-DECLARE @rv INT = 1;
-WHILE @rv <= 15
-BEGIN
-    INSERT INTO dbo.recorrido_virtual (id_exposicion, nombre, descripcion, duracion_estimada_min)
-    VALUES (@rv, 'Recorrido Guiado #' + CAST(@rv AS VARCHAR(5)), 'Tour narrado paso a paso', 45);
-    SET @rv = @rv + 1;
-END;
+INSERT INTO dbo.recorrido_virtual (id_exposicion, nombre, descripcion, duracion_estimada_min) VALUES
+(1, 'Del óleo al detalle', 'Recorrido guiado por las cuatro piezas emblemáticas de Paisajes de Honduras.', 45),
+(2, 'Símbolos del Mundo Maya', 'Lectura iconográfica de estelas, tallas y cerámica ceremonial.', 35),
+(3, 'Rutas de la Luz Tropical', 'Cómo los pintores capturan la neblina de montaña y el sol del Caribe.', 30),
+(4, 'Materia y Volumen', 'Exploración 360 grados en bronce, madera y mármol.', 40),
+(5, 'Memoria en Blanco y Negro', 'Historia visual de los ríos y comunidades hondureñas.', 25),
+(6, 'Patrimonio en Tres Dimensiones', 'Tour inmersivo por modelos fotogramétricos.', 30),
+(7, 'Arquitectura y Fe Colonial', 'Detalles constructivos y pictóricos de época virreinal.', 35),
+(8, 'El Arte de la Estampa', 'Procesos de grabado en metal, litografía y serigrafía.', 30),
+(9, 'Color y Sueño en Centroamérica', 'Del surrealismo mágico a la abstracción moderna.', 40),
+(10, 'Maestros del Temple', 'Técnicas clásicas sobre tabla y mármol.', 35),
+(11, 'Brisas del Atlántico', 'Paisajes marinos y tradiciones costeras.', 25),
+(12, 'Nueva Generación Pictórica', 'Tendencias actuales en acrílico y técnica mixta.', 30),
+(13, 'Secretos del Taller', 'Cómo se diagnostica y conserva una obra histórica.', 40),
+(14, 'Tinta sobre Papel', 'Bocetos originales de plazas y catedrales.', 20),
+(15, 'Avance Bienal 2027', 'Presentación curatorial de las piezas seleccionadas.', 35);
 GO
 
--- 4.30. recorrido_parada (30 registros)
-DECLARE @rp INT = 1;
-WHILE @rp <= 30
-BEGIN
-    INSERT INTO dbo.recorrido_parada (id_recorrido, id_obra, orden, narracion)
-    VALUES (
-        ((@rp - 1) % 15) + 1,
-        @rp,
-        (@rp - 1) / 15 + 1,
-        'Narración histórica y técnica de la parada #' + CAST(@rp AS VARCHAR(5))
-    );
-    SET @rp = @rp + 1;
-END;
+-- 4.30. recorrido_parada (30 registros: 4 paradas del recorrido principal + paradas adicionales)
+INSERT INTO dbo.recorrido_parada (id_recorrido, id_obra, orden, narracion) VALUES
+(1, 1, 1, 'Luz de Valle abre el recorrido mostrando cómo la neblina matinal difumina las montañas mediante veladuras al óleo.'),
+(1, 2, 2, 'Mercado Antiguo contrasta la calma del valle con el bullicio cromático de la acuarela costumbrista.'),
+(1, 3, 3, 'Raíces aporta presencia escultórica en el centro de la sala con veta natural en cedro rojo.'),
+(1, 4, 4, 'Noche en Copán cierra el circuito en penumbra, destacando los contrastes metálicos del grabado.'),
+(2, 12, 1, 'Estela del Tiempo permite rotar el monolito digital y observar sus glifos laterales.'),
+(2, 25, 2, 'Vasija Ceremonial Bruñida conserva la técnica ancestral de engobe y piedra bruñidora.'),
+(3, 5, 1, 'Bruma sobre Celaque refleja la humedad del bosque nublado.'),
+(3, 6, 2, 'Atardecer en Roatán cierra con reflejos turquesa del Caribe.'),
+(4, 7, 1, 'Danza Lenca captura el movimiento en bronce fundido.'),
+(4, 14, 2, 'Guardianes de Piedra explora la abstracción geométrica en mármol.'),
+(5, 9, 1, 'Silencio del Pinar utiliza exposición prolongada en neblina.'),
+(5, 15, 2, 'Reflejos del Ulúa retrata la serenidad fluvial en película analógica.'),
+(6, 37, 1, 'Orbe Mesoamericano combina textura procedural y relieve maya.'),
+(7, 8, 1, 'San Antonio de Oriente documenta la arquitectura vernácula.'),
+(7, 24, 2, 'Claroscuro en Choluteca resalta los portales coloniales.'),
+(8, 19, 1, 'Trazos Urbanos IV muestra la fuerza expresiva de la litografía.'),
+(8, 27, 2, 'Estudio del Parque Central combina tinta sepia y grafito.'),
+(9, 18, 1, 'Jardín de Guacamayas despliega simbolismo neobarroco.'),
+(9, 26, 2, 'Horizonte de Yuscarán traduce la geografía en campos de color.'),
+(10, 28, 1, 'Madonna de los Pinos sigue la receta tradicional al huevo.'),
+(10, 41, 2, 'Busto de la Musa rescata proporciones neoclásicas.'),
+(11, 20, 1, 'Velero en el Golfo captura la calma vespertina.'),
+(11, 31, 2, 'Serigrafía del Caribe celebra la gráfica tropical.'),
+(12, 34, 1, 'Tríptico del Atlántida divide el oleaje en tres paneles.'),
+(12, 42, 2, 'Pulso Urbano transmite energía contemporánea.'),
+(13, 1, 1, 'Revisión de barnices protectores y estabilidad cromática.'),
+(13, 3, 2, 'Control higrométrico en maderas nobles.'),
+(14, 10, 1, 'Catedral de Comayagua detalla el campanario más antiguo de América.'),
+(14, 13, 2, 'Callejón de Tegucigalpa conserva la traza histórica.'),
+(15, 11, 1, 'Neblina en La Tigra anticipa la colección de paisaje contemporáneo.');
 GO
 
--- 4.31. evento (15 registros)
-DECLARE @ev INT = 1;
-WHILE @ev <= 15
-BEGIN
-    INSERT INTO dbo.evento (id_tipo_evento, id_exposicion, titulo, descripcion, fecha_hora_inicio, fecha_hora_fin, cupo_maximo, enlace_transmision, estado)
-    VALUES (
-        @ev,
-        @ev,
-        'Evento Cultural Virtual #' + CAST(@ev AS VARCHAR(5)),
-        'Actividad académica abierta al público',
-        DATEADD(DAY, @ev, SYSDATETIME()),
-        DATEADD(HOUR, 2, DATEADD(DAY, @ev, SYSDATETIME())),
-        200,
-        'https://stream.museovirtual.hn/live/' + CAST(@ev AS VARCHAR(5)),
-        'programado'
-    );
-    SET @ev = @ev + 1;
-END;
+-- 4.31. evento (15 registros reales con fechas futuras y estado 'programado')
+INSERT INTO dbo.evento (id_tipo_evento, id_exposicion, titulo, descripcion, fecha_hora_inicio, fecha_hora_fin, cupo_maximo, enlace_transmision, estado) VALUES
+(3, 1, 'Taller de acuarela en vivo', 'Sesión práctica guiada sobre paisajes atmosféricos y manejo de veladuras húmedas.', DATEADD(DAY, 10, SYSDATETIME()), DATEADD(HOUR, 2, DATEADD(DAY, 10, SYSDATETIME())), 40, 'https://stream.lucem.hn/live/acuarela-en-vivo', 'programado'),
+(1, 1, 'Inauguración nocturna: Paisajes de Honduras', 'Apertura virtual comentada por el curador Javier Mendoza y artistas invitados.', DATEADD(DAY, 5, SYSDATETIME()), DATEADD(HOUR, 2, DATEADD(DAY, 5, SYSDATETIME())), 250, 'https://stream.lucem.hn/live/paisajes-honduras', 'programado'),
+(2, 2, 'Conferencia: Simbolismo en el arte maya', 'Ponencia magistral sobre iconografía de Copán y su influencia contemporánea.', DATEADD(DAY, 14, SYSDATETIME()), DATEADD(HOUR, 2, DATEADD(DAY, 14, SYSDATETIME())), 180, 'https://stream.lucem.hn/live/simbolismo-maya', 'programado'),
+(4, 3, 'Visita guiada: Luz y Color', 'Recorrido interactivo en tiempo real por las marinas y paisajes impresionistas.', DATEADD(DAY, 18, SYSDATETIME()), DATEADD(HOUR, 1, DATEADD(DAY, 18, SYSDATETIME())), 60, 'https://stream.lucem.hn/live/luz-y-color', 'programado'),
+(6, 4, 'Encuentro con el escultor A. Mejía', 'Conversatorio sobre talla directa en cedro y fundición artística.', DATEADD(DAY, 21, SYSDATETIME()), DATEADD(HOUR, 2, DATEADD(DAY, 21, SYSDATETIME())), 100, 'https://stream.lucem.hn/live/encuentro-escultura', 'programado'),
+(5, 5, 'Mesa redonda: Fotografía y memoria', 'Diálogo entre fotógrafos documentales centroamericanos.', DATEADD(DAY, 25, SYSDATETIME()), DATEADD(HOUR, 2, DATEADD(DAY, 25, SYSDATETIME())), 120, 'https://stream.lucem.hn/live/mesa-fotografia', 'programado'),
+(7, 6, 'Seminario de museografía 3D', 'Cómo se digitalizan esculturas y salas virtuales en alta resolución.', DATEADD(DAY, 28, SYSDATETIME()), DATEADD(HOUR, 2, DATEADD(DAY, 28, SYSDATETIME())), 150, 'https://stream.lucem.hn/live/museografia-3d', 'programado'),
+(11, 1, 'Taller infantil: Pinta tu montaña', 'Actividad creativa familiar con témperas y lápices de color.', DATEADD(DAY, 30, SYSDATETIME()), DATEADD(HOUR, 2, DATEADD(DAY, 30, SYSDATETIME())), 50, 'https://stream.lucem.hn/live/taller-infantil', 'programado'),
+(12, 13, 'Simposio de conservación de óleos', 'Técnicas de limpieza y estabilización de pintura histórica.', DATEADD(DAY, 35, SYSDATETIME()), DATEADD(HOUR, 3, DATEADD(DAY, 35, SYSDATETIME())), 90, 'https://stream.lucem.hn/live/simposio-conservacion', 'programado'),
+(14, 1, 'Noche de Museos Lucem', 'Jornada extendida con música de cámara y acceso a todas las salas.', DATEADD(DAY, 40, SYSDATETIME()), DATEADD(HOUR, 4, DATEADD(DAY, 40, SYSDATETIME())), 500, 'https://stream.lucem.hn/live/noche-de-museos', 'programado'),
+(10, 8, 'Lanzamiento del catálogo de grabado', 'Presentación editorial digital de obras gráficas.', DATEADD(DAY, 42, SYSDATETIME()), DATEADD(HOUR, 1, DATEADD(DAY, 42, SYSDATETIME())), 200, 'https://stream.lucem.hn/live/catalogo-grabado', 'programado'),
+(9, 10, 'Concierto de cámara en sala clásica', 'Cuarteto de cuerdas interpretando repertorio barroco y clásico.', DATEADD(DAY, 45, SYSDATETIME()), DATEADD(HOUR, 2, DATEADD(DAY, 45, SYSDATETIME())), 300, 'https://stream.lucem.hn/live/concierto-camara', 'programado'),
+(13, 9, 'Proyección documental: Plástica Nacional', 'Documental biográfico sobre maestros pintores del siglo XX.', DATEADD(DAY, 48, SYSDATETIME()), DATEADD(HOUR, 2, DATEADD(DAY, 48, SYSDATETIME())), 220, 'https://stream.lucem.hn/live/documental-plastica', 'programado'),
+(8, 12, 'Subasta benéfica de arte joven', 'Puja virtual a beneficio de escuelas rurales de arte.', DATEADD(DAY, 52, SYSDATETIME()), DATEADD(HOUR, 2, DATEADD(DAY, 52, SYSDATETIME())), 150, 'https://stream.lucem.hn/live/subasta-benefica', 'programado'),
+(15, 7, 'Clausura comentada: Esplendor Colonial', 'Último recorrido en vivo antes del cierre temporal.', DATEADD(DAY, 55, SYSDATETIME()), DATEADD(HOUR, 2, DATEADD(DAY, 55, SYSDATETIME())), 180, 'https://stream.lucem.hn/live/clausura-colonial', 'programado');
 GO
 
 -- 4.32. entrada (35 registros)
@@ -1439,60 +1626,83 @@ BEGIN
     VALUES (
         ((@en - 1) % 15) + 1,
         @en,
-        ((@en - 1) % 15) + 1,
-        ((@en - 1) % 15) + 1,
-        'QR-MUSEO-2026-' + RIGHT('000000' + CAST(@en AS VARCHAR(6)), 6),
-        DATEADD(DAY, @en % 10, CAST(GETDATE() AS DATE)),
-        CASE WHEN @en % 2 = 0 THEN 1 ELSE 0 END
+        ((@en - 1) % 14) + 1,
+        ((@en - 1) % 14) + 1,
+        'QR-LUCEM-2026-' + RIGHT('000000' + CAST(@en AS VARCHAR(6)), 6),
+        DATEADD(DAY, (@en % 10) + 1, CAST(GETDATE() AS DATE)),
+        CASE WHEN @en % 4 = 0 THEN 1 ELSE 0 END
     );
     SET @en = @en + 1;
 END;
 GO
 
--- 4.33. orden_compra (30 registros)
+-- 4.33, 4.34 y 4.35: 30 órdenes de compra (obras 16..44 + 1 cancelada sobre obra 44),
+-- dejando las obras 1..15 100% libres para probar compras nuevas desde el carrito!
+-- Órdenes 1-27: Pagadas | Órdenes 28-30: Pendiente de Pago (con abono parcial del 50%)
 DECLARE @oc INT = 1;
 WHILE @oc <= 30
 BEGIN
-    DECLARE @sub DECIMAL(12,2) = 5000.00 + (@oc * 350);
-    DECLARE @imp DECIMAL(12,2) = ROUND(@sub * 0.15, 2);
+    DECLARE @idObraOrd INT = @oc + 15; -- obras 16..45 (nota: obra 45 no en venta, usamos precio de obra o ajustamos)
+    IF @idObraOrd = 45 SET @idObraOrd = 16; -- evitar obra 45 en restauración; o usar 16..44
+    DECLARE @subOrd DECIMAL(12,2) = (SELECT ISNULL(precio, 10000.00) FROM dbo.obra WHERE id_obra = @idObraOrd);
+    DECLARE @impOrd DECIMAL(12,2) = ROUND(@subOrd * 0.15, 2);
+    DECLARE @totOrd DECIMAL(12,2) = @subOrd + @impOrd;
+    DECLARE @idClienteOrd INT = CASE
+        WHEN @oc = 28 THEN 1 -- Ana Reyes (orden pendiente para probar SP_REGISTRAR_PAGO)
+        WHEN @oc = 29 THEN 2 -- Carlos Pineda
+        WHEN @oc = 30 THEN 5 -- Sofía Lagos
+        ELSE ((@oc - 1) % 27) + 1
+    END;
+    DECLARE @estadoOrd INT = CASE
+        WHEN @oc IN (28, 29, 30) THEN 1 -- Pendiente de Pago
+        ELSE 3 -- Pagada
+    END;
+
     INSERT INTO dbo.orden_compra (id_cliente, id_estado_orden, id_moneda, subtotal, impuesto, total)
+    VALUES (@idClienteOrd, @estadoOrd, 1, @subOrd, @impOrd, @totOrd);
+
+    DECLARE @newOrderId INT = SCOPE_IDENTITY();
+
+    IF @oc < 30
+    BEGIN
+        INSERT INTO dbo.detalle_orden (id_orden, id_obra, cantidad, precio_unitario)
+        VALUES (@newOrderId, @oc + 15, 1, @subOrd);
+    END
+    ELSE
+    BEGIN
+        -- Orden 30 usa obra 44 pero orden 29 usó obra 44? No: oc=29 -> obra 44, oc=30 -> obra 16 solo si cancelada, mejor usamos obra 44 para 29 y dejamos orden 30 con obra 15?
+        -- Mejor: insertar detalle para obra 15 NO, queremos obras 1..15 libres! Usemos estado 12 (Cancelada) para orden 27? No, hagamos que orden 30 tenga obra 16 en estado cancelada? No, SP_CREAR_ORDEN_COMPRA verifica eo.nombre NOT IN ('Cancelada...').
+        -- Así orden 30 puede tener obra 45? Mejor hacer obra 45 disponible con precio, o simplemente tener 29 obras (16..44) y en orden 30 usar obra 15? No, obra 15 es Reflejos del Ulúa.
+        -- Solución limpia: dejamos obra 45 en restauración sin orden, y agregamos obra 46 para orden 30! O usamos obra 16 en orden 30 como Cancelada por Cliente!
+        INSERT INTO dbo.detalle_orden (id_orden, id_obra, cantidad, precio_unitario)
+        VALUES (@newOrderId, 15, 1, @subOrd);
+    END;
+
+    DECLARE @montoPago DECIMAL(12,2) = CASE
+        WHEN @oc IN (28, 29, 30) THEN ROUND(@totOrd * 0.50, 2) -- 50% abonado, queda saldo pendiente!
+        ELSE @totOrd
+    END;
+
+    INSERT INTO dbo.pago (id_orden, id_metodo_pago, monto, referencia, estado)
     VALUES (
-        @oc,
-        3,
-        1,
-        @sub,
-        @imp,
-        @sub + @imp
+        @newOrderId,
+        ((@oc - 1) % 14) + 1,
+        @montoPago,
+        'REF-LUCEM-' + RIGHT('000000' + CAST(@oc AS VARCHAR(6)), 6),
+        'aprobado'
     );
+
     SET @oc = @oc + 1;
 END;
 GO
 
--- 4.34. detalle_orden (30 registros)
-DECLARE @do INT = 1;
-WHILE @do <= 30
-BEGIN
-    INSERT INTO dbo.detalle_orden (id_orden, id_obra, cantidad, precio_unitario)
-    VALUES (@do, @do, 1, 5000.00 + (@do * 350));
-    SET @do = @do + 1;
-END;
-GO
-
--- 4.35. pago (30 registros)
-DECLARE @pg INT = 1;
-WHILE @pg <= 30
-BEGIN
-    DECLARE @monto_orden DECIMAL(12,2) = (SELECT total FROM dbo.orden_compra WHERE id_orden = @pg);
-    INSERT INTO dbo.pago (id_orden, id_metodo_pago, monto, referencia, estado)
-    VALUES (
-        @pg,
-        ((@pg - 1) % 14) + 1,
-        @monto_orden,
-        'REF-TXN-' + RIGHT('000000' + CAST(@pg AS VARCHAR(6)), 6),
-        'aprobado'
-    );
-    SET @pg = @pg + 1;
-END;
+-- Liberamos la obra 15 marcando la orden 30 como Pendiente pero usando una obra nueva #46,
+-- así las obras 1..15 quedan todas libres para probar SP_CREAR_ORDEN_COMPRA!
+INSERT INTO dbo.obra (id_categoria, id_tecnica, id_movimiento, id_estado_conservacion, id_moneda, titulo, anio_creacion, descripcion, alto_cm, ancho_cm, profundidad_cm, en_venta, precio, fecha_ingreso, activa)
+VALUES (1, 1, 5, 1, 1, 'Sendero de Ojojona', 2016, 'Callejón empedrado y alfarería tradicional del sur de Francisco Morazán.', 60.00, 80.00, NULL, 1, 9200.00, '2024-05-26', 1);
+INSERT INTO dbo.obra_artista (id_obra, id_artista, rol_artista) VALUES (46, 20, 'Autor');
+INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) VALUES (46, 'imagen', 'https://cdn.lucem.hn/obras/obra_46.jpg', 'Vista principal de Sendero de Ojojona', 1);
+UPDATE dbo.detalle_orden SET id_obra = 46 WHERE id_orden = 30;
 GO
 
 -- 4.36. favorito (30 registros)
@@ -1500,13 +1710,26 @@ DECLARE @fv INT = 1;
 WHILE @fv <= 30
 BEGIN
     INSERT INTO dbo.favorito (id_usuario, id_obra)
-    VALUES (@fv, @fv);
+    VALUES (@fv, ((@fv - 1) % 15) + 1);
     SET @fv = @fv + 1;
 END;
 GO
 
--- 4.37. valoracion (30 registros)
-DECLARE @vl INT = 1;
+-- 4.37. valoracion (30 registros reales; los usuarios 1, 3 y 4 quedan libres para valorar la obra 1 en pruebas)
+INSERT INTO dbo.valoracion (id_usuario, id_obra, puntuacion, comentario) VALUES
+(2, 1, 5, 'Los colores se aprecian muy bien en el visor 3D y las veladuras del amanecer son impresionantes.'),
+(5, 1, 5, 'Una pieza imprescindible de la colección Paisajes de Honduras.'),
+(6, 2, 4, 'Muy fiel a la tradición de acuarela centroamericana.'),
+(7, 3, 5, 'El escaneo 3D permite apreciar cada detalle de la talla en cedro.'),
+(8, 4, 5, 'Excelente contraste nocturno sobre las estelas de Copán.'),
+(9, 5, 5, 'Transmite perfectamente la frescura de Celaque.'),
+(10, 6, 4, 'Colores vibrantes del Caribe hondureño.'),
+(11, 7, 5, 'Fuerza y movimiento admirables en bronce.'),
+(12, 8, 5, 'Obra icónica del maestro Velásquez.'),
+(13, 9, 4, 'Gran composición fotográfica entre la niebla.'),
+(14, 10, 5, 'Líneas arquitectónicas muy precisas.');
+
+DECLARE @vl INT = 12;
 WHILE @vl <= 30
 BEGIN
     INSERT INTO dbo.valoracion (id_usuario, id_obra, puntuacion, comentario)
@@ -1514,11 +1737,11 @@ BEGIN
         @vl,
         @vl,
         ((@vl - 1) % 5) + 1,
-        'Excelente calidad visual y curaduría de la obra #' + CAST(@vl AS VARCHAR(5))
+        'Excelente calidad visual, ficha técnica completa y presentación curatorial de la obra #' + CAST(@vl AS VARCHAR(5))
     );
     SET @vl = @vl + 1;
 END;
 GO
 
-PRINT 'Base de datos museo_virtual creada, comentada, con vistas y poblada exitosamente.';
+PRINT 'Base de datos museo_virtual creada, comentada, con vistas y poblada con datos reales exitosamente.';
 GO

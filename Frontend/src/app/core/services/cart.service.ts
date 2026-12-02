@@ -18,12 +18,10 @@ export class CartService {
   addItem(item: Omit<CartItem, 'cantidad'>): void {
     const current = [...this._items()];
     const existing = current.find((x) => x.idObra === item.idObra);
-    if (existing) {
-      existing.cantidad += 1;
-    } else {
+    if (!existing) {
       current.push({ ...item, cantidad: 1 });
+      this.persist(current);
     }
-    this.persist(current);
   }
 
   removeItem(idObra: number): void {
@@ -54,7 +52,8 @@ export class CartService {
   private loadCart(): CartItem[] {
     try {
       const raw = localStorage.getItem(CART_KEY);
-      return raw ? (JSON.parse(raw) as CartItem[]) : [];
+      const parsed = raw ? (JSON.parse(raw) as CartItem[]) : [];
+      return parsed.map((item) => ({ ...item, cantidad: 1 }));
     } catch {
       return [];
     }

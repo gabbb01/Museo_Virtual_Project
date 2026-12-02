@@ -1,6 +1,7 @@
 using System.Data;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Storage;
 using WebApiMuseoVirtual.Infrastructure.Interfaces;
 using WebApiMuseoVirtual.Models;
 
@@ -13,6 +14,11 @@ public class OrdenesCompraRepository : IOrdenesCompraRepository
     public OrdenesCompraRepository(MuseoVirtualContext context)
     {
         _context = context;
+    }
+
+    public Task<IDbContextTransaction> BeginTransactionAsync()
+    {
+        return _context.Database.BeginTransactionAsync();
     }
 
     public async Task<IEnumerable<VwResumenOrdenesCompra>> GetHistorialClienteAsync(int idCliente)
@@ -45,8 +51,7 @@ public class OrdenesCompraRepository : IOrdenesCompraRepository
     public async Task<int> CreateOrdenViaSpAsync(int idCliente, int idObra)
     {
         var pIdOrden = new SqlParameter("@pnIdOrden", SqlDbType.Int) { Direction = ParameterDirection.Output };
-        var pTipoMensaje = new SqlParameter("@pnTipoMensaje", SqlDbType.Int) { Direction = ParameterDirection.Output };
-        var pMensaje = new SqlParameter("@pcMensaje", SqlDbType.VarChar, 100) { Direction = ParameterDirection.Output };
+        var (pTipoMensaje, pMensaje) = SpOutputHelper.CreateResultParameters();
 
         await _context.Database.ExecuteSqlRawAsync(
             "EXEC dbo.SP_CREAR_ORDEN_COMPRA @pnIdCliente, @pnIdObra, @pnIdOrden OUTPUT, @pnTipoMensaje OUTPUT, @pcMensaje OUTPUT",
@@ -57,18 +62,16 @@ public class OrdenesCompraRepository : IOrdenesCompraRepository
             pMensaje
         );
 
-        var tipoMensaje = pTipoMensaje.Value is int t ? t : 1;
-        var mensaje = pMensaje.Value?.ToString() ?? "Error al crear la orden de compra.";
-        if (tipoMensaje != 0 || pIdOrden.Value == DBNull.Value)
-            throw new InvalidOperationException(mensaje);
-
-        return (int)pIdOrden.Value;
+        SpOutputHelper.EnsureSuccess(pTipoMensaje, pMensaje, "Error al crear la orden de compra.");
+        return SpOutputHelper.ReadOutputInt(pIdOrden, "No se generó el identificador de la orden.");
     }
 
     public async Task<string> RegistrarPagoViaSpAsync(int idOrden, int idMetodoPago, decimal monto, string? referencia)
     {
-        var pTipoMensaje = new SqlParameter("@pnTipoMensaje", SqlDbType.Int) { Direction = ParameterDirection.Output };
-        var pMensaje = new SqlParameter("@pcMensaje", SqlDbType.VarChar, 100) { Direction = ParameterDirection.Output };
+        if (decimal.Round(monto, 2) != monto)
+            throw new InvalidOperationException("El monto no puede tener más de 2 decimales.");
+
+        var (pTipoMensaje, pMensaje) = SpOutputHelper.CreateResultParameters();
 
         await _context.Database.ExecuteSqlRawAsync(
             "EXEC dbo.SP_REGISTRAR_PAGO @pnIdOrden, @pnIdMetodoPago, @pnMonto, @pcReferencia, @pnTipoMensaje OUTPUT, @pcMensaje OUTPUT",
@@ -80,12 +83,7 @@ public class OrdenesCompraRepository : IOrdenesCompraRepository
             pMensaje
         );
 
-        var tipoMensaje = pTipoMensaje.Value is int t ? t : 1;
-        var mensaje = pMensaje.Value?.ToString() ?? "Error al registrar el pago.";
-        if (tipoMensaje != 0)
-            throw new InvalidOperationException(mensaje);
-
-        return mensaje;
+        return SpOutputHelper.EnsureSuccess(pTipoMensaje, pMensaje, "Error al registrar el pago.");
     }
 
     public async Task<decimal> GetSaldoPendienteAsync(int idOrden)

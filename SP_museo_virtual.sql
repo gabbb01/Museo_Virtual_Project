@@ -108,6 +108,13 @@ BEGIN
 	END
 
 	--4. Validar fecha de visita
+	IF @pdFechaVisita IS NULL
+	BEGIN
+		SET @pnTipoMensaje = 1;
+		SET @pcMensaje = 'La fecha de visita es obligatoria';
+		RETURN;
+	END
+
 	IF @pdFechaVisita < CAST(GETDATE() AS DATE)
 	BEGIN
 		SET @pnTipoMensaje = 1;
@@ -449,6 +456,13 @@ BEGIN
 	SELECT @vnIdEstadoPendiente = id_estado_orden FROM estado_orden
 	WHERE nombre = 'Pendiente de Pago';
 
+	IF @vnIdEstadoPendiente IS NULL
+	BEGIN
+		SET @pnTipoMensaje = 1;
+		SET @pcMensaje = 'No existe el estado Pendiente de Pago en estado_orden';
+		RETURN;
+	END
+
 	--4. Cálculo de montos
 	SET @vnImpuesto = ROUND(@vnPrecio * @vnTasaISV, 2);
 	SET @vnTotal = @vnPrecio + @vnImpuesto;
@@ -576,6 +590,13 @@ BEGIN
 
 	SELECT @vnIdEstadoPagada = id_estado_orden FROM estado_orden
 	WHERE nombre = 'Pagada';
+
+	IF @pnMonto = @vnSaldo AND @vnIdEstadoPagada IS NULL
+	BEGIN
+		SET @pnTipoMensaje = 1;
+		SET @pcMensaje = 'No existe el estado Pagada en estado_orden';
+		RETURN;
+	END
 
 	BEGIN TRY
 		BEGIN TRANSACTION;

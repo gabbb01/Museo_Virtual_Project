@@ -75,7 +75,7 @@ public class ObrasController : ControllerBase
         return Ok(valoraciones);
     }
 
-    /// <summary>Publicar o actualizar valoración de una obra.</summary>
+    /// <summary>Registrar valoración de una obra mediante SP_REGISTRAR_VALORACION.</summary>
     [Authorize]
     [HttpPost("{id}/valoraciones")]
     public async Task<IActionResult> PublicarValoracion(int id, [FromBody] CrearValoracionRequest request)

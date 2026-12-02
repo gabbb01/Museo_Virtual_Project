@@ -42,8 +42,7 @@ public class EventosRepository : IEventosRepository
     public async Task<Entradum> CreateEntradaAsync(Entradum entrada)
     {
         var pIdEntrada = new SqlParameter("@pnIdEntrada", SqlDbType.Int) { Direction = ParameterDirection.Output };
-        var pTipoMensaje = new SqlParameter("@pnTipoMensaje", SqlDbType.Int) { Direction = ParameterDirection.Output };
-        var pMensaje = new SqlParameter("@pcMensaje", SqlDbType.VarChar, 100) { Direction = ParameterDirection.Output };
+        var (pTipoMensaje, pMensaje) = SpOutputHelper.CreateResultParameters();
 
         await _context.Database.ExecuteSqlRawAsync(
             "EXEC dbo.SP_COMPRAR_ENTRADA @pnIdUsuario, @pnIdTipoEntrada, @pnIdExposicion, @pnIdEvento, @pdFechaVisita, @pnIdEntrada OUTPUT, @pnTipoMensaje OUTPUT, @pcMensaje OUTPUT",
@@ -57,12 +56,9 @@ public class EventosRepository : IEventosRepository
             pMensaje
         );
 
-        var tipoMensaje = pTipoMensaje.Value is int t ? t : 1;
-        var mensaje = pMensaje.Value?.ToString() ?? "Error al comprar la entrada.";
-        if (tipoMensaje != 0 || pIdEntrada.Value == DBNull.Value)
-            throw new InvalidOperationException(mensaje);
+        SpOutputHelper.EnsureSuccess(pTipoMensaje, pMensaje, "Error al comprar la entrada.");
+        var idEntrada = SpOutputHelper.ReadOutputInt(pIdEntrada, "No se generó el identificador de la entrada.");
 
-        var idEntrada = (int)pIdEntrada.Value;
         return await _context.Entrada
             .Include(e => e.IdExposicionNavigation)
             .Include(e => e.IdEventoNavigation)

@@ -56,7 +56,7 @@ public class EventosController : ControllerBase
         try
         {
             var entrada = await _appService.CrearEntradaAsync(request);
-            return CreatedAtAction(null, entrada);
+            return CreatedAtAction(nameof(GetEntradasByUsuario), new { idUsuario = request.IdUsuario }, entrada);
         }
         catch (InvalidOperationException ex)
         {

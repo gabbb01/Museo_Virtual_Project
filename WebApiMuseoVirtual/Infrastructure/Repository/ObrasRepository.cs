@@ -94,8 +94,7 @@ public class ObrasRepository : IObrasRepository
 
     public async Task<Valoracion> AddOrUpdateValoracionAsync(int idUsuario, int idObra, byte puntuacion, string? comentario)
     {
-        var pTipoMensaje = new SqlParameter("@pnTipoMensaje", SqlDbType.Int) { Direction = ParameterDirection.Output };
-        var pMensaje = new SqlParameter("@pcMensaje", SqlDbType.VarChar, 100) { Direction = ParameterDirection.Output };
+        var (pTipoMensaje, pMensaje) = SpOutputHelper.CreateResultParameters();
 
         await _context.Database.ExecuteSqlRawAsync(
             "EXEC dbo.SP_REGISTRAR_VALORACION @pnIdUsuario, @pnIdObra, @pnPuntuacion, @pcComentario, @pnTipoMensaje OUTPUT, @pcMensaje OUTPUT",
@@ -107,10 +106,7 @@ public class ObrasRepository : IObrasRepository
             pMensaje
         );
 
-        var tipoMensaje = pTipoMensaje.Value is int t ? t : 1;
-        var mensaje = pMensaje.Value?.ToString() ?? "Error al registrar la valoración.";
-        if (tipoMensaje != 0)
-            throw new InvalidOperationException(mensaje);
+        SpOutputHelper.EnsureSuccess(pTipoMensaje, pMensaje, "Error al registrar la valoración.");
 
         return await _context.Valoracions
             .Include(v => v.IdUsuarioNavigation)

@@ -51,7 +51,7 @@ import {
                         }
                       </td>
                       <td>1</td>
-                      <td>L {{ item.precio | number:'1.0-2' }}</td>
+                      <td>{{ item.moneda === 'USD' ? '$' : 'L' }} {{ item.precio | number:'1.0-2' }}</td>
                       <td>
                         <button type="button" class="btn btn-danger btn-sm" (click)="cart.removeItem(item.idObra)">Quitar</button>
                       </td>
@@ -89,8 +89,18 @@ import {
 
           @if (ordenConfirmada(); as oc) {
             <div class="alert alert-success">
-              Orden <strong>#{{ oc.idOrden }}</strong> registrada ({{ oc.estadoOrden }}) por
-              <strong>{{ oc.moneda }} {{ oc.total | number:'1.2-2' }}</strong>.
+              @if (oc.ordenesCreadas && oc.ordenesCreadas.length > 1) {
+                <div>Se registraron {{ oc.ordenesCreadas.length }} órdenes de compra:</div>
+                @for (ord of oc.ordenesCreadas; track ord.idOrden) {
+                  <div>
+                    Orden <strong>#{{ ord.idOrden }}</strong> ({{ ord.estadoOrden }}) por
+                    <strong>{{ ord.moneda }} {{ ord.total | number:'1.2-2' }}</strong>.
+                  </div>
+                }
+              } @else {
+                Orden <strong>#{{ oc.idOrden }}</strong> registrada ({{ oc.estadoOrden }}) por
+                <strong>{{ oc.moneda }} {{ oc.total | number:'1.2-2' }}</strong>.
+              }
             </div>
           }
 

@@ -308,6 +308,7 @@ export interface OrdenCompraResponse {
   subtotal: number;
   impuesto: number;
   total: number;
+  ordenesCreadas?: OrdenCompraResponse[] | null;
 }
 
 export interface HistorialOrdenResponse {

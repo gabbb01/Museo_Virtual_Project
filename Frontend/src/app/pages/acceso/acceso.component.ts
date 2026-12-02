@@ -48,13 +48,13 @@ import { Ciudad, Rol } from '../../core/models/api.models';
 
             <form (ngSubmit)="iniciarSesion()" class="auth-form">
               <div class="form-group">
-                <label class="form-label">Correo electrónico</label>
+                <label class="form-label">Usuario o correo electrónico</label>
                 <input
-                  type="email"
+                  type="text"
                   class="form-control"
                   [(ngModel)]="loginCorreo"
                   name="loginCorreo"
-                  placeholder="nombre@correo.com"
+                  placeholder="admin o nombre@correo.com"
                   required
                 />
               </div>
@@ -84,7 +84,8 @@ import { Ciudad, Rol } from '../../core/models/api.models';
             <div class="demo-accounts">
               <span class="form-label" style="display: block; margin-bottom: 8px;">Cuentas de prueba rápidas:</span>
               <div class="demo-btns">
-                <button type="button" class="btn btn-outline btn-sm" (click)="usarDemo('admin@lucem.hn', 'Admin123!')">Admin</button>
+                <button type="button" class="btn btn-outline btn-sm" (click)="usarDemo('admin', 'admin123')">Admin (admin)</button>
+                <button type="button" class="btn btn-outline btn-sm" (click)="usarDemo('admin@lucem.hn', 'Admin123!')">Admin (lucem)</button>
                 <button type="button" class="btn btn-outline btn-sm" (click)="usarDemo('curador@lucem.hn', 'Curador123!')">Curador</button>
                 <button type="button" class="btn btn-outline btn-sm" (click)="usarDemo('ana.reyes@correo.com', 'Visitante123!')">Visitante / Cliente</button>
               </div>

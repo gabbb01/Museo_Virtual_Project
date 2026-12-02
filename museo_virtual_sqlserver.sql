@@ -19,6 +19,10 @@ GO
 
 USE museo_virtual;
 GO
+SET ANSI_NULLS ON;
+GO
+SET QUOTED_IDENTIFIER ON;
+GO
 
 -- ============================================================================
 -- 1. CREACIÓN DE TABLAS, TIPOS DE DATOS OPTIMIZADOS Y CONSTRAINTS NOMBRADOS
@@ -1050,9 +1054,14 @@ INSERT INTO dbo.permiso (codigo, descripcion) VALUES
 ('RECORRIDO_EDITAR', 'Configurar paradas de recorridos'), ('BITACORA_VER', 'Consultar registros de auditoría'),
 ('REPORTE_EXPORTAR', 'Descargar reportes del sistema');
 
--- 4.7. Tabla intermedia: rol_permiso (15 registros)
+-- 4.7. Tabla intermedia: rol_permiso (permisos realistas por rol)
 INSERT INTO dbo.rol_permiso (id_rol, id_permiso) VALUES
-(1,1),(1,2),(1,3),(1,4),(1,5),(1,6),(1,7),(1,8),(1,9),(1,10),(1,11),(1,12),(1,13),(1,14),(1,15);
+(1,1),(1,2),(1,3),(1,4),(1,5),(1,6),(1,7),(1,8),(1,9),(1,10),(1,11),(1,12),(1,13),(1,14),(1,15),
+(2,1),(2,2),(2,4),(2,5),(2,11),(2,12),(2,13),(2,15),
+(3,2),(3,4),(3,13),
+(4,2),(4,11),
+(9,8),(9,9),(9,10),(9,15),
+(10,12);
 
 -- 4.8. Catálogo: movimiento_artistico (15 registros)
 INSERT INTO dbo.movimiento_artistico (nombre, descripcion, anio_inicio, anio_fin) VALUES
@@ -1702,7 +1711,9 @@ INSERT INTO dbo.obra (id_categoria, id_tecnica, id_movimiento, id_estado_conserv
 VALUES (1, 1, 5, 1, 1, 'Sendero de Ojojona', 2016, 'Callejón empedrado y alfarería tradicional del sur de Francisco Morazán.', 60.00, 80.00, NULL, 1, 9200.00, '2024-05-26', 1);
 INSERT INTO dbo.obra_artista (id_obra, id_artista, rol_artista) VALUES (46, 20, 'Autor');
 INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) VALUES (46, 'imagen', 'https://cdn.lucem.hn/obras/obra_46.jpg', 'Vista principal de Sendero de Ojojona', 1);
-UPDATE dbo.detalle_orden SET id_obra = 46 WHERE id_orden = 30;
+UPDATE dbo.detalle_orden SET id_obra = 46, precio_unitario = 9200.00 WHERE id_orden = 30;
+UPDATE dbo.orden_compra SET subtotal = 9200.00, impuesto = 1380.00, total = 10580.00 WHERE id_orden = 30;
+UPDATE dbo.pago SET monto = 5290.00 WHERE id_orden = 30;
 GO
 
 -- 4.36. favorito (30 registros)
@@ -1741,6 +1752,122 @@ BEGIN
     );
     SET @vl = @vl + 1;
 END;
+GO
+
+-- ============================================================================
+-- 4.38. DATOS ADICIONALES REALISTAS PARA PRUEBAS INTEGRALES Y USUARIO ADMIN
+--   - Usuario 'admin' (contraseña: admin123, rol: Administrador)
+--   - Visitante adicional y cliente con historial pendiente y pagado
+--   - Obras en USD, en cuarentena, baja temporal, inactiva y con orden cancelada
+--   - Exposición finalizada y eventos con cupo lleno / cancelado / finalizado
+-- ============================================================================
+INSERT INTO dbo.persona (id_ciudad, pnombre, snombre, papellido, sapellido, identificacion, fecha_nacimiento, telefono, direccion) VALUES
+(1, 'Eduardo', 'Antonio', 'Morales', 'Castillo', '0801-1990-12345', '1990-02-14', '9900-1122', 'Colonia Palmira, Edificio Lucem #101, Tegucigalpa'),
+(2, 'Valeria', 'Patricia', 'Núñez', 'Rivera', '0501-1997-08844', '1997-08-25', '9812-3344', 'Colonia Jardines del Valle, 4ta Calle, San Pedro Sula');
+
+DECLARE @idAdminPersona INT = (SELECT id_persona FROM dbo.persona WHERE identificacion = '0801-1990-12345');
+DECLARE @idValeriaPersona INT = (SELECT id_persona FROM dbo.persona WHERE identificacion = '0501-1997-08844');
+
+-- Contraseña 'admin123' (SHA-256: 240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9)
+-- Contraseña 'Visitante123!' (SHA-256: d1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e)
+INSERT INTO dbo.usuario (id_persona, id_rol, correo, contrasena_hash, activo) VALUES
+(@idAdminPersona, 1, 'admin', '240be518fabd2724ddb6f04eeb1da5967448d7e831c08c8fa822809f74c720a9', 1),
+(@idValeriaPersona, 5, 'valeria.nunez@correo.com', 'd1aef26a400e3633e304cca154fb7d16b8236ea986a4276056a7d21a1cee533e', 1);
+
+INSERT INTO dbo.cliente (id_persona, rtn, direccion_envio) VALUES
+(@idAdminPersona, '08011990123450', 'Colonia Palmira, Edificio Lucem #101, Tegucigalpa'),
+(@idValeriaPersona, '05011997088441', 'Colonia Jardines del Valle, 4ta Calle, San Pedro Sula');
+
+INSERT INTO dbo.bitacora_acceso (id_usuario, ip_origen, accion, exitoso) VALUES
+(@idAdminPersona, '192.168.10.200', 'LOGIN', 1),
+(@idValeriaPersona, '192.168.10.201', 'LOGIN', 0),
+(@idValeriaPersona, '192.168.10.201', 'LOGIN', 1);
+
+-- Obras adicionales (47..52) para pruebas de moneda USD, estados de conservación, inactiva y orden cancelada
+INSERT INTO dbo.obra (id_categoria, id_tecnica, id_movimiento, id_estado_conservacion, id_moneda, titulo, anio_creacion, descripcion, alto_cm, ancho_cm, profundidad_cm, en_venta, precio, fecha_ingreso, activa) VALUES
+(1, 1, 6, 1, 2, 'Brisa de Utila', 2023, 'Marina en tonos cobalto y espuma blanca frente al cayo sur de Utila.', 75.00, 105.00, NULL, 1, 650.00, '2025-06-10', 1),
+(2, 10, 15, 2, 2, 'Monolito del Sur', 2021, 'Escultura contemporánea en bronce cepillado inspirada en estelas del Pacífico.', 82.00, 34.00, 32.00, 1, 1200.00, '2025-06-15', 1),
+(5, 15, 5, 1, 1, 'Boceto del Ferrocarril', 1984, 'Tinta china y aguada sepia sobre antigua estación ferroviaria de La Ceiba.', 42.00, 58.00, NULL, 1, 8200.00, '2025-06-20', 1),
+(4, 6, 3, 13, 1, 'Mapa Antiguo de Tegucigalpa', 1912, 'Grabado cartográfico histórico en aislamiento ambiental preventivo.', 60.00, 85.00, NULL, 0, NULL, '2025-06-25', 1),
+(1, 3, 5, 15, 1, 'Retrato de la Plaza Central', 1996, 'Acuarela retirada temporalmente de sala para cambio de montaje y enmarcado.', 50.00, 65.00, NULL, 0, NULL, '2025-07-01', 1),
+(1, 2, 14, 3, 1, 'Estudio Cromático (Archivado)', 2010, 'Boceto de reserva archivado fuera del catálogo público.', 40.00, 50.00, NULL, 0, NULL, '2025-07-05', 0);
+
+DECLARE @idObraUtila INT = (SELECT id_obra FROM dbo.obra WHERE titulo = 'Brisa de Utila');
+DECLARE @idObraMonolito INT = (SELECT id_obra FROM dbo.obra WHERE titulo = 'Monolito del Sur');
+DECLARE @idObraFerrocarril INT = (SELECT id_obra FROM dbo.obra WHERE titulo = 'Boceto del Ferrocarril');
+DECLARE @idObraMapa INT = (SELECT id_obra FROM dbo.obra WHERE titulo = 'Mapa Antiguo de Tegucigalpa');
+DECLARE @idObraPlaza INT = (SELECT id_obra FROM dbo.obra WHERE titulo = 'Retrato de la Plaza Central');
+DECLARE @idObraArchivada INT = (SELECT id_obra FROM dbo.obra WHERE titulo = 'Estudio Cromático (Archivado)');
+
+INSERT INTO dbo.obra_artista (id_obra, id_artista, rol_artista) VALUES
+(@idObraUtila, 28, 'Autor'),
+(@idObraMonolito, 27, 'Autor'),
+(@idObraFerrocarril, 25, 'Autor'),
+(@idObraMapa, 39, 'Autor'),
+(@idObraPlaza, 17, 'Autor'),
+(@idObraArchivada, 44, 'Autor');
+
+INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) VALUES
+(@idObraUtila, 'imagen', 'https://cdn.lucem.hn/obras/brisa-de-utila-hd.jpg', 'Fotografía principal en alta resolución', 1),
+(@idObraUtila, 'video', 'https://cdn.lucem.hn/obras/brisa-de-utila-detalle.mp4', 'Detalle de textura al óleo', 0),
+(@idObraMonolito, 'imagen', 'https://cdn.lucem.hn/obras/monolito-del-sur-hd.jpg', 'Vista frontal en bronce cepillado', 1),
+(@idObraMonolito, 'modelo_3d', 'https://cdn.lucem.hn/obras/monolito-del-sur.glb', 'Modelo 3D interactivo 360°', 0),
+(@idObraFerrocarril, 'imagen', 'https://cdn.lucem.hn/obras/boceto-ferrocarril-hd.jpg', 'Digitalización sobre papel algodón', 1),
+(@idObraMapa, 'imagen', 'https://cdn.lucem.hn/obras/mapa-tegucigalpa-1912.jpg', 'Registro documental de archivo', 1),
+(@idObraPlaza, 'imagen', 'https://cdn.lucem.hn/obras/plaza-central-hd.jpg', 'Vista general de acuarela', 1),
+(@idObraArchivada, 'imagen', 'https://cdn.lucem.hn/obras/estudio-cromatico.jpg', 'Registro interno de bodega', 1);
+
+-- Exposición finalizada (#16) y eventos adicionales (cupo lleno, cancelado y finalizado)
+INSERT INTO dbo.exposicion (id_sala, titulo, descripcion, fecha_inicio, fecha_fin, es_permanente, estado)
+VALUES (9, 'Retrospectiva de Arte Sacro 2025', 'Muestra concluida de imaginería y pintura colonial centroamericana.', DATEADD(MONTH, -8, CAST(GETDATE() AS DATE)), DATEADD(MONTH, -4, CAST(GETDATE() AS DATE)), 0, 'finalizada');
+
+DECLARE @idExpoFinalizada INT = SCOPE_IDENTITY();
+INSERT INTO dbo.exposicion_curador (id_exposicion, id_curador) VALUES (@idExpoFinalizada, 50);
+
+INSERT INTO dbo.evento (id_tipo_evento, id_exposicion, titulo, descripcion, fecha_hora_inicio, fecha_hora_fin, cupo_maximo, enlace_transmision, estado) VALUES
+(5, 8, 'Conversatorio íntimo: Grabado Contemporáneo', 'Sesión exclusiva de aforo reducido (cupo lleno para pruebas de validación).', DATEADD(DAY, 12, SYSDATETIME()), DATEADD(HOUR, 2, DATEADD(DAY, 12, SYSDATETIME())), 2, 'https://stream.lucem.hn/live/grabado-intimo', 'programado'),
+(3, 4, 'Taller de escultura en vivo (Reprogramado)', 'Sesión cancelada por agenda del maestro escultor.', DATEADD(DAY, 16, SYSDATETIME()), DATEADD(HOUR, 2, DATEADD(DAY, 16, SYSDATETIME())), 30, 'https://stream.lucem.hn/live/escultura-cancelada', 'cancelado'),
+(1, @idExpoFinalizada, 'Jornada Inaugural: Arte Sacro 2025', 'Evento de apertura de la temporada anterior ya finalizado.', DATEADD(MONTH, -8, SYSDATETIME()), DATEADD(HOUR, 2, DATEADD(MONTH, -8, SYSDATETIME())), 120, 'https://stream.lucem.hn/live/arte-sacro-2025', 'finalizado');
+
+DECLARE @idEventoLleno INT = (SELECT id_evento FROM dbo.evento WHERE titulo = 'Conversatorio íntimo: Grabado Contemporáneo');
+INSERT INTO dbo.entrada (id_tipo_entrada, id_usuario, id_exposicion, id_evento, codigo_qr, fecha_visita, usada) VALUES
+(1, 1, 8, @idEventoLleno, 'QR-LUCEM-CUPO-000001', DATEADD(DAY, 12, CAST(GETDATE() AS DATE)), 0),
+(2, 2, 8, @idEventoLleno, 'QR-LUCEM-CUPO-000002', DATEADD(DAY, 12, CAST(GETDATE() AS DATE)), 0);
+
+-- Orden cancelada previa sobre 'Brisa de Utila' (debe permitir volver a comprarla en SP_CREAR_ORDEN_COMPRA)
+DECLARE @idEstadoCancelada INT = (SELECT id_estado_orden FROM dbo.estado_orden WHERE nombre = 'Cancelada por Cliente');
+DECLARE @idEstadoPendiente INT = (SELECT id_estado_orden FROM dbo.estado_orden WHERE nombre = 'Pendiente de Pago');
+DECLARE @idEstadoPagada INT = (SELECT id_estado_orden FROM dbo.estado_orden WHERE nombre = 'Pagada');
+
+INSERT INTO dbo.orden_compra (id_cliente, id_estado_orden, id_moneda, subtotal, impuesto, total)
+VALUES (@idValeriaPersona, @idEstadoCancelada, 2, 650.00, 97.50, 747.50);
+INSERT INTO dbo.detalle_orden (id_orden, id_obra, cantidad, precio_unitario)
+VALUES (SCOPE_IDENTITY(), @idObraUtila, 1, 650.00);
+
+-- Orden pendiente con abono parcial del 50% para el usuario 'admin' (para probar SP_REGISTRAR_PAGO en el carrito)
+INSERT INTO dbo.orden_compra (id_cliente, id_estado_orden, id_moneda, subtotal, impuesto, total)
+VALUES (@idAdminPersona, @idEstadoPendiente, 1, 8200.00, 1230.00, 9430.00);
+DECLARE @idOrdenAdminPend INT = SCOPE_IDENTITY();
+INSERT INTO dbo.detalle_orden (id_orden, id_obra, cantidad, precio_unitario)
+VALUES (@idOrdenAdminPend, @idObraFerrocarril, 1, 8200.00);
+INSERT INTO dbo.pago (id_orden, id_metodo_pago, monto, referencia, estado)
+VALUES (@idOrdenAdminPend, 1, 4715.00, 'REF-LUCEM-ADMIN01', 'aprobado');
+
+-- Orden pagada de ejemplo para Valeria (obra 15 queda intacta; usamos obra 14? No, obras 1..15 deben seguir libres -> usamos una obra histórica pagada de ejemplo solo de lectura o dejamos 1..15 libres)
+-- Agregamos una obra adicional vendida (#53) para que Valeria aparezca con compra completada real sin ocupar 1..15 ni 47..48
+INSERT INTO dbo.obra (id_categoria, id_tecnica, id_movimiento, id_estado_conservacion, id_moneda, titulo, anio_creacion, descripcion, alto_cm, ancho_cm, profundidad_cm, en_venta, precio, fecha_ingreso, activa)
+VALUES (1, 1, 6, 1, 1, 'Crepúsculo en Tela', 2022, 'Óleo sobre lienzo de playa caribeña al caer la tarde.', 65.00, 90.00, NULL, 1, 11200.00, '2025-07-10', 1);
+DECLARE @idObraTela INT = SCOPE_IDENTITY();
+INSERT INTO dbo.obra_artista (id_obra, id_artista, rol_artista) VALUES (@idObraTela, 16, 'Autor');
+INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) VALUES (@idObraTela, 'imagen', 'https://cdn.lucem.hn/obras/crepusculo-en-tela-hd.jpg', 'Vista principal', 1);
+
+INSERT INTO dbo.orden_compra (id_cliente, id_estado_orden, id_moneda, subtotal, impuesto, total)
+VALUES (@idValeriaPersona, @idEstadoPagada, 1, 11200.00, 1680.00, 12880.00);
+DECLARE @idOrdenValeriaPagada INT = SCOPE_IDENTITY();
+INSERT INTO dbo.detalle_orden (id_orden, id_obra, cantidad, precio_unitario)
+VALUES (@idOrdenValeriaPagada, @idObraTela, 1, 11200.00);
+INSERT INTO dbo.pago (id_orden, id_metodo_pago, monto, referencia, estado)
+VALUES (@idOrdenValeriaPagada, 4, 12880.00, 'REF-LUCEM-VAL001', 'aprobado');
 GO
 
 PRINT 'Base de datos museo_virtual creada, comentada, con vistas y poblada con datos reales exitosamente.';

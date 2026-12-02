@@ -57,8 +57,7 @@ public class ExposicionesRepository : IExposicionesRepository
 
     public async Task<string> AddObraAsync(int idExposicion, int idObra, string? posicion)
     {
-        var pTipoMensaje = new SqlParameter("@pnTipoMensaje", SqlDbType.Int) { Direction = ParameterDirection.Output };
-        var pMensaje = new SqlParameter("@pcMensaje", SqlDbType.VarChar, 100) { Direction = ParameterDirection.Output };
+        var (pTipoMensaje, pMensaje) = SpOutputHelper.CreateResultParameters();
 
         await _context.Database.ExecuteSqlRawAsync(
             "EXEC dbo.SP_AGREGAR_OBRA_EXPOSICION @pnIdExposicion, @pnIdObra, @pcPosicionEnSala, @pnTipoMensaje OUTPUT, @pcMensaje OUTPUT",
@@ -69,12 +68,7 @@ public class ExposicionesRepository : IExposicionesRepository
             pMensaje
         );
 
-        var tipoMensaje = pTipoMensaje.Value is int t ? t : 1;
-        var mensaje = pMensaje.Value?.ToString() ?? "Error al agregar la obra a la exposición.";
-        if (tipoMensaje != 0)
-            throw new InvalidOperationException(mensaje);
-
-        return mensaje;
+        return SpOutputHelper.EnsureSuccess(pTipoMensaje, pMensaje, "Error al agregar la obra a la exposición.");
     }
 
     public async Task RemoveObraAsync(int idExposicion, int idObra)

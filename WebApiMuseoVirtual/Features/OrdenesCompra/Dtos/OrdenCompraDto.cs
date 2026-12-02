@@ -43,6 +43,7 @@ public class OrdenCompraResponse
     public decimal Subtotal { get; set; }
     public decimal Impuesto { get; set; }
     public decimal Total { get; set; }
+    public List<OrdenCompraResponse>? OrdenesCreadas { get; set; }
 }
 
 public class HistorialOrdenResponse

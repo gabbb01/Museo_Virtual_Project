@@ -111,7 +111,9 @@ public class ObrasDomainService : IObrasDomainService
     {
         var persona = valoracion.IdUsuarioNavigation?.IdPersonaNavigation;
         var nombre = persona != null
-            ? $"{persona.Pnombre} {persona.Papellido[..1]}."
+            ? (!string.IsNullOrEmpty(persona.Papellido)
+                ? $"{persona.Pnombre} {persona.Papellido[..1]}."
+                : persona.Pnombre)
             : "Visitante";
 
         return new ValoracionResponse

@@ -40,30 +40,67 @@ public class OrdenesCompraAppService : IOrdenesCompraAppService
         if (request.Detalles == null || request.Detalles.Count == 0)
             throw new InvalidOperationException("La orden debe incluir al menos una obra.");
 
-        await _repository.EnsureClienteExistsAsync(request.IdCliente, request.DireccionEnvio);
+        var idsObras = request.Detalles.Select(d => d.IdObra).ToList();
+        if (idsObras.Distinct().Count() != idsObras.Count)
+            throw new InvalidOperationException("No se puede incluir la misma obra más de una vez en la compra.");
 
-        int ultimaOrdenId = 0;
+        await using var transaction = await _repository.BeginTransactionAsync();
+        var ordenesCreadas = new List<OrdenCompraResponse>();
 
-        foreach (var item in request.Detalles)
+        try
         {
-            // Crea cada orden mediante SP_CREAR_ORDEN_COMPRA (obras únicas)
-            ultimaOrdenId = await _repository.CreateOrdenViaSpAsync(request.IdCliente, item.IdObra);
+            await _repository.EnsureClienteExistsAsync(request.IdCliente, request.DireccionEnvio);
 
-            if (request.PagarInmediatamente)
+            foreach (var item in request.Detalles)
             {
-                var ordenCreada = await _repository.GetByIdAsync(ultimaOrdenId)
+                // Crea cada orden mediante SP_CREAR_ORDEN_COMPRA (obras únicas)
+                var idOrden = await _repository.CreateOrdenViaSpAsync(request.IdCliente, item.IdObra);
+
+                var ordenCreada = await _repository.GetByIdAsync(idOrden)
                     ?? throw new InvalidOperationException("No se pudo recuperar la orden creada.");
 
-                var referencia = string.IsNullOrWhiteSpace(request.Referencia)
-                    ? $"REF-{Guid.NewGuid().ToString("N")[..8].ToUpper()}"
-                    : request.Referencia;
+                if (request.PagarInmediatamente && ordenCreada.Total > 0)
+                {
+                    var referencia = string.IsNullOrWhiteSpace(request.Referencia)
+                        ? $"REF-{Guid.NewGuid().ToString("N")[..8].ToUpper()}"
+                        : request.Referencia;
 
-                await _repository.RegistrarPagoViaSpAsync(ultimaOrdenId, request.IdMetodoPago, ordenCreada.Total, referencia);
+                    await _repository.RegistrarPagoViaSpAsync(idOrden, request.IdMetodoPago, ordenCreada.Total, referencia);
+                    ordenCreada = await _repository.GetByIdAsync(idOrden)
+                        ?? throw new InvalidOperationException("No se pudo recuperar la orden pagada.");
+                }
+
+                ordenesCreadas.Add(_domainService.MapToResponse(ordenCreada));
             }
+
+            await transaction.CommitAsync();
+        }
+        catch
+        {
+            try
+            {
+                await transaction.RollbackAsync();
+            }
+            catch
+            {
+                // Si el SP ya ejecutó ROLLBACK TRANSACTION en su bloque CATCH, la transacción ya fue revertida.
+            }
+            throw;
         }
 
-        var resultado = await _repository.GetByIdAsync(ultimaOrdenId);
-        return _domainService.MapToResponse(resultado!);
+        var last = ordenesCreadas[^1];
+        return new OrdenCompraResponse
+        {
+            IdOrden = last.IdOrden,
+            FechaOrden = last.FechaOrden,
+            Cliente = last.Cliente,
+            EstadoOrden = last.EstadoOrden,
+            Moneda = last.Moneda,
+            Subtotal = last.Subtotal,
+            Impuesto = last.Impuesto,
+            Total = last.Total,
+            OrdenesCreadas = ordenesCreadas.Count > 1 ? ordenesCreadas : null
+        };
     }
 
     public async Task<PagoRegistradoResponse> RegistrarPagoAsync(int idOrden, RegistrarPagoRequest request)

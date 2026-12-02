@@ -68,6 +68,7 @@ import {
                 </div>
                 <p style="margin: 6px 0 0; font-size: 13px;">
                   <strong>{{ ent.tipoEntrada }}</strong> · {{ ent.exposicion }}
+                  @if (ent.evento) { · {{ ent.evento }} }
                 </p>
                 <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-secondary);">
                   Válida para: {{ ent.fechaVisita }}
@@ -240,7 +241,7 @@ export class EventosComponent implements OnInit {
     idTipoEntrada: 1,
     idExposicion: 1,
     idEvento: null as number | null,
-    fechaVisita: new Date().toISOString().slice(0, 10)
+    fechaVisita: new Date().toLocaleDateString('en-CA')
   };
 
   ngOnInit(): void {

@@ -136,8 +136,8 @@ import {
               </div>
               <div class="grid-2" style="gap: 10px;">
                 <div class="form-group">
-                  <label class="form-label">Orden</label>
-                  <input type="number" min="1" class="form-control" [(ngModel)]="nuevaObra.ordenVisualizacion" name="orden" />
+                  <label class="form-label">Orden (automático)</label>
+                  <input type="number" min="1" class="form-control" [(ngModel)]="nuevaObra.ordenVisualizacion" name="orden" readonly disabled />
                 </div>
                 <div class="form-group">
                   <label class="form-label">Posición en sala</label>
@@ -289,9 +289,11 @@ export class CuradorExposicionesComponent implements OnInit {
   agregarObra(): void {
     const idExpo = this.expoSeleccionadaId();
     if (!idExpo) return;
+    this.errorMsg.set('');
+    this.mensaje.set('');
     this.api.addObraExposicion(idExpo, this.nuevaObra).subscribe({
-      next: () => {
-        this.mensaje.set('Obra agregada a la sala.');
+      next: (res) => {
+        this.mensaje.set(res.message || 'Obra agregada a la sala.');
         this.onSelectExpo(idExpo);
       },
       error: (err) => this.errorMsg.set(err.error?.message || 'No se pudo agregar la obra.')
@@ -301,11 +303,14 @@ export class CuradorExposicionesComponent implements OnInit {
   quitarObra(idObra: number): void {
     const idExpo = this.expoSeleccionadaId();
     if (!idExpo) return;
+    this.errorMsg.set('');
+    this.mensaje.set('');
     this.api.removeObraExposicion(idExpo, idObra).subscribe({
       next: () => {
         this.mensaje.set('Obra retirada de la sala.');
         this.onSelectExpo(idExpo);
-      }
+      },
+      error: (err) => this.errorMsg.set(err.error?.message || 'No se pudo retirar la obra.')
     });
   }
 }

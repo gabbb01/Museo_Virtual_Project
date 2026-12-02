@@ -14,4 +14,5 @@ public interface ICatalogosAppService
     Task<IEnumerable<TipoEvento>> GetTiposEventoAsync();
     Task<IEnumerable<Monedum>> GetMonedasAsync();
     Task<IEnumerable<Rol>> GetRolesAsync();
+    Task<IEnumerable<Ciudad>> GetCiudadesAsync();
 }

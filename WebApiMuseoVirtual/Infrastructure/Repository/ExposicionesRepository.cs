@@ -1,3 +1,5 @@
+using System.Data;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using WebApiMuseoVirtual.Infrastructure.Interfaces;
 using WebApiMuseoVirtual.Models;
@@ -13,9 +15,19 @@ public class ExposicionesRepository : IExposicionesRepository
         _context = context;
     }
 
-    public async Task<IEnumerable<VwExposicionesActiva>> GetAllAsync()
+    public async Task<IEnumerable<Exposicion>> GetAllAsync(string? estado = null)
     {
-        return await _context.VwExposicionesActivas.ToListAsync();
+        var query = _context.Exposicions
+            .Include(e => e.IdSalaNavigation)
+            .Include(e => e.ExposicionObras)
+            .Include(e => e.IdCuradors)
+                .ThenInclude(c => c.IdPersonaNavigation)
+            .AsQueryable();
+
+        if (!string.IsNullOrWhiteSpace(estado))
+            query = query.Where(e => e.Estado.ToLower() == estado.ToLower());
+
+        return await query.OrderBy(e => e.IdExposicion).ToListAsync();
     }
 
     public async Task<Exposicion?> GetByIdAsync(int id)
@@ -25,6 +37,7 @@ public class ExposicionesRepository : IExposicionesRepository
             .Include(e => e.ExposicionObras)
                 .ThenInclude(eo => eo.IdObraNavigation)
             .Include(e => e.IdCuradors)
+                .ThenInclude(c => c.IdPersonaNavigation)
             .FirstOrDefaultAsync(e => e.IdExposicion == id);
     }
 
@@ -42,23 +55,26 @@ public class ExposicionesRepository : IExposicionesRepository
         return exposicion;
     }
 
-    public async Task AddObraAsync(int idExposicion, int idObra, int orden, string? posicion)
+    public async Task<string> AddObraAsync(int idExposicion, int idObra, string? posicion)
     {
-        var exists = await _context.ExposicionObras
-            .AnyAsync(eo => eo.IdExposicion == idExposicion && eo.IdObra == idObra);
+        var pTipoMensaje = new SqlParameter("@pnTipoMensaje", SqlDbType.Int) { Direction = ParameterDirection.Output };
+        var pMensaje = new SqlParameter("@pcMensaje", SqlDbType.VarChar, 100) { Direction = ParameterDirection.Output };
 
-        if (!exists)
-        {
-            var exposicionObra = new ExposicionObra
-            {
-                IdExposicion = idExposicion,
-                IdObra = idObra,
-                OrdenVisualizacion = orden,
-                PosicionEnSala = posicion
-            };
-            _context.ExposicionObras.Add(exposicionObra);
-            await _context.SaveChangesAsync();
-        }
+        await _context.Database.ExecuteSqlRawAsync(
+            "EXEC dbo.SP_AGREGAR_OBRA_EXPOSICION @pnIdExposicion, @pnIdObra, @pcPosicionEnSala, @pnTipoMensaje OUTPUT, @pcMensaje OUTPUT",
+            new SqlParameter("@pnIdExposicion", SqlDbType.Int) { Value = idExposicion },
+            new SqlParameter("@pnIdObra", SqlDbType.Int) { Value = idObra },
+            new SqlParameter("@pcPosicionEnSala", SqlDbType.VarChar, 50) { Value = (object?)posicion ?? DBNull.Value },
+            pTipoMensaje,
+            pMensaje
+        );
+
+        var tipoMensaje = pTipoMensaje.Value is int t ? t : 1;
+        var mensaje = pMensaje.Value?.ToString() ?? "Error al agregar la obra a la exposición.";
+        if (tipoMensaje != 0)
+            throw new InvalidOperationException(mensaje);
+
+        return mensaje;
     }
 
     public async Task RemoveObraAsync(int idExposicion, int idObra)
@@ -79,6 +95,15 @@ public class ExposicionesRepository : IExposicionesRepository
             .Include(eo => eo.IdObraNavigation)
             .Where(eo => eo.IdExposicion == idExposicion)
             .OrderBy(eo => eo.OrdenVisualizacion)
+            .ToListAsync();
+    }
+
+    public async Task<IEnumerable<RecorridoVirtual>> GetRecorridosAsync(int idExposicion)
+    {
+        return await _context.RecorridoVirtuals
+            .Include(r => r.RecorridoParada)
+                .ThenInclude(p => p.IdObraNavigation)
+            .Where(r => r.IdExposicion == idExposicion)
             .ToListAsync();
     }
 }

@@ -9,4 +9,6 @@ public interface IObrasDomainService
     Obra MapFromCreateRequest(CrearObraRequest request);
     void ApplyUpdateRequest(Obra obra, EditarObraRequest request);
     CatalogoObraResponse MapCatalogoToResponse(VwCatalogoObra catalogo);
+    ObraMultimediaResponse MapMultimediaToResponse(ObraMultimedium media);
+    ValoracionResponse MapValoracionToResponse(Valoracion valoracion);
 }

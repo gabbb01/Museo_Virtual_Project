@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WebApiMuseoVirtual.Features.Catalogos.Interfaces;
 
@@ -5,6 +6,7 @@ namespace WebApiMuseoVirtual.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[AllowAnonymous]
 public class CatalogosController : ControllerBase
 {
     private readonly ICatalogosAppService _appService;
@@ -63,4 +65,9 @@ public class CatalogosController : ControllerBase
     [HttpGet("roles")]
     public async Task<IActionResult> GetRoles()
         => Ok(await _appService.GetRolesAsync());
+
+    /// <summary>GET ciudades.</summary>
+    [HttpGet("ciudades")]
+    public async Task<IActionResult> GetCiudades()
+        => Ok(await _appService.GetCiudadesAsync());
 }

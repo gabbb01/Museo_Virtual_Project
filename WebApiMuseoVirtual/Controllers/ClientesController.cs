@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WebApiMuseoVirtual.Features.Clientes.Dtos;
 using WebApiMuseoVirtual.Features.Clientes.Interfaces;
@@ -6,6 +7,7 @@ namespace WebApiMuseoVirtual.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[Authorize(Roles = "Administrador,Gestor de Tienda")]
 public class ClientesController : ControllerBase
 {
     private readonly IClientesAppService _appService;

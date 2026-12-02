@@ -32,7 +32,7 @@ public class CatalogosRepository : ICatalogosRepository
         => await _context.MetodoPagos.Where(m => m.Activo).OrderBy(m => m.Nombre).ToListAsync();
 
     public async Task<IEnumerable<TipoEntradum>> GetTiposEntradaAsync()
-        => await _context.TipoEntrada.OrderBy(t => t.Nombre).ToListAsync();
+        => await _context.TipoEntrada.Include(t => t.IdMonedaNavigation).OrderBy(t => t.Nombre).ToListAsync();
 
     public async Task<IEnumerable<TipoEvento>> GetTiposEventoAsync()
         => await _context.TipoEventos.OrderBy(t => t.Nombre).ToListAsync();
@@ -42,4 +42,7 @@ public class CatalogosRepository : ICatalogosRepository
 
     public async Task<IEnumerable<Rol>> GetRolesAsync()
         => await _context.Rols.OrderBy(r => r.Nombre).ToListAsync();
+
+    public async Task<IEnumerable<Ciudad>> GetCiudadesAsync()
+        => await _context.Ciudads.OrderBy(c => c.Nombre).ToListAsync();
 }

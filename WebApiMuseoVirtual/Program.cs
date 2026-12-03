@@ -28,19 +28,19 @@ using WebApiMuseoVirtual.Infrastructure.Repository;
 using WebApiMuseoVirtual.Models;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddCors(options =>
+{
+    options.AddPolicy("AllowAngular", policy =>
+    {
+        policy.WithOrigins("http://localhost:4200") // Permite tu frontend
+              .AllowAnyHeader()
+              .AllowAnyMethod();
+    });
+});
 
 // ─── DbContext ──────────────────────────────────────────────────────────────
 builder.Services.AddDbContext<MuseoVirtualContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("conexion")));
-
-// ─── CORS ───────────────────────────────────────────────────────────────────
-builder.Services.AddCors(options =>
-{
-    options.AddPolicy("AllowAll", policy =>
-        policy.AllowAnyOrigin()
-              .AllowAnyMethod()
-              .AllowAnyHeader());
-});
 
 // ─── JWT Authentication ─────────────────────────────────────────────────────
 var jwtSection = builder.Configuration.GetSection("Jwt");
@@ -115,9 +115,12 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+
+app.UseCors("AllowAngular");
+
 app.UseHttpsRedirection();
 
-app.UseCors("AllowAll");
+
 
 app.UseAuthentication();
 app.UseAuthorization();

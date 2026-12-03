@@ -82,13 +82,7 @@ import { Ciudad, Rol } from '../../core/models/api.models';
             </form>
 
             <div class="demo-accounts">
-              <span class="form-label" style="display: block; margin-bottom: 8px;">Cuentas de prueba rápidas:</span>
-              <div class="demo-btns">
-                <button type="button" class="btn btn-outline btn-sm" (click)="usarDemo('admin', 'admin123')">Admin (admin)</button>
-                <button type="button" class="btn btn-outline btn-sm" (click)="usarDemo('admin@lucem.hn', 'Admin123!')">Admin (lucem)</button>
-                <button type="button" class="btn btn-outline btn-sm" (click)="usarDemo('curador@lucem.hn', 'Curador123!')">Curador</button>
-                <button type="button" class="btn btn-outline btn-sm" (click)="usarDemo('ana.reyes@correo.com', 'Visitante123!')">Visitante / Cliente</button>
-              </div>
+              
             </div>
           } @else {
             <h2 class="card-title">Crear cuenta</h2>

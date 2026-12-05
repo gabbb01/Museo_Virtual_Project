@@ -329,3 +329,4 @@ body.light-theme .alert-error {
 @media (max-width: 600px) {
   .grid-4, .grid-3 { grid-template-columns: 1fr; }
 }
+

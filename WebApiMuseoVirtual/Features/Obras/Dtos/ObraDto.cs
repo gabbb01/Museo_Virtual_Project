@@ -16,6 +16,7 @@ public class CrearObraRequest
     public bool EnVenta { get; set; }
     public decimal? Precio { get; set; }
     public DateOnly FechaIngreso { get; set; }
+    public string? ImagenUrl { get; set; }
 }
 
 public class EditarObraRequest
@@ -33,6 +34,7 @@ public class EditarObraRequest
     public decimal? ProfundidadCm { get; set; }
     public bool EnVenta { get; set; }
     public decimal? Precio { get; set; }
+    public string? ImagenUrl { get; set; }
 }
 
 public class ObraResponse
@@ -59,6 +61,7 @@ public class ObraResponse
     public string? Moneda { get; set; }
     public DateOnly FechaIngreso { get; set; }
     public bool Activa { get; set; }
+    public string? ImagenUrl { get; set; }
 }
 
 public class CatalogoObraResponse
@@ -74,6 +77,7 @@ public class CatalogoObraResponse
     public bool EnVenta { get; set; }
     public decimal? Precio { get; set; }
     public string? Moneda { get; set; }
+    public string? ImagenUrl { get; set; }
 }
 
 public class ObraMultimediaResponse

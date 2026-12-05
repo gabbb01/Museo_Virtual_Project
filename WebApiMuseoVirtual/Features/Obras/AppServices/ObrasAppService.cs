@@ -31,6 +31,7 @@ public class ObrasAppService : IObrasAppService
     {
         var obra = _domainService.MapFromCreateRequest(request);
         var creada = await _repository.CreateAsync(obra);
+        await _repository.UpsertImagenPrincipalAsync(creada.IdObra, request.ImagenUrl);
         var resultado = await _repository.GetByIdAsync(creada.IdObra);
         return _domainService.MapToResponse(resultado!);
     }
@@ -41,6 +42,7 @@ public class ObrasAppService : IObrasAppService
             ?? throw new KeyNotFoundException($"Obra {id} no encontrada.");
         _domainService.ApplyUpdateRequest(obra, request);
         var actualizada = await _repository.UpdateAsync(obra);
+        await _repository.UpsertImagenPrincipalAsync(actualizada.IdObra, request.ImagenUrl);
         var resultado = await _repository.GetByIdAsync(actualizada.IdObra);
         return _domainService.MapToResponse(resultado!);
     }
@@ -55,7 +57,14 @@ public class ObrasAppService : IObrasAppService
     public async Task<IEnumerable<CatalogoObraResponse>> GetCatalogoAsync()
     {
         var catalogo = await _repository.GetCatalogoAsync();
-        return catalogo.Select(c => _domainService.MapCatalogoToResponse(c));
+        var imagenes = await _repository.GetImagenesPrincipalesAsync();
+
+        return catalogo.Select(c =>
+        {
+            var response = _domainService.MapCatalogoToResponse(c);
+            response.ImagenUrl = imagenes.GetValueOrDefault(c.IdObra);
+            return response;
+        }).ToList();
     }
 
     public async Task<IEnumerable<ObraMultimediaResponse>> GetMultimediaAsync(int idObra)

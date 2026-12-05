@@ -67,7 +67,17 @@ import {
         <div class="grid-4">
           @for (obra of obrasFiltradas(); track obra.idObra) {
             <div class="card art-card">
-              <a [routerLink]="['/obras', obra.idObra]" class="art-thumb" [class]="'art-gradient-' + (obra.idObra % 6)"></a>
+              <a [routerLink]="['/obras', obra.idObra]" [class]="'art-thumb art-gradient-' + (obra.idObra % 6)">
+                @if (obra.imagenUrl) {
+                  <img
+                    [src]="obra.imagenUrl"
+                    [alt]="obra.titulo"
+                    loading="lazy"
+                    referrerpolicy="no-referrer"
+                    (error)="ocultarImagen($event)"
+                  />
+                }
+              </a>
               <div class="art-body">
                 <a [routerLink]="['/obras', obra.idObra]" class="art-title">{{ obra.titulo }}</a>
                 <p class="art-meta">
@@ -119,6 +129,13 @@ import {
       height: 150px;
       border-radius: 10px;
       border: 1px solid rgba(255,255,255,0.06);
+      overflow: hidden;
+    }
+    .art-thumb img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
     .art-body {
       display: flex;
@@ -220,6 +237,11 @@ export class CatalogoComponent implements OnInit {
         next: (ids) => this.favoritos.set(new Set(ids))
       });
     }
+  }
+
+  /** Si la imagen no carga, se oculta y se ve el degradado de respaldo. */
+  ocultarImagen(event: Event): void {
+    (event.target as HTMLImageElement).style.display = 'none';
   }
 
   toggleFavorito(idObra: number): void {

@@ -1,0 +1,185 @@
+diff -ruN -x node_modules a/Frontend/src/app/core/models/api.models.ts Museo_Virtual_Project-master/Frontend/src/app/core/models/api.models.ts
+--- a/Frontend/src/app/core/models/api.models.ts	2026-12-03 17:22:21.000000000 +0000
++++ b/Frontend/src/app/core/models/api.models.ts	2026-12-04 20:12:00.573506380 +0000
+@@ -62,6 +62,7 @@
+   enVenta: boolean;
+   precio?: number | null;
+   moneda?: string | null;
++  imagenUrl?: string | null;
+ }
+ 
+ export interface ObraResponse {
+diff -ruN -x node_modules a/Frontend/src/app/pages/catalogo/catalogo.component.ts Museo_Virtual_Project-master/Frontend/src/app/pages/catalogo/catalogo.component.ts
+--- a/Frontend/src/app/pages/catalogo/catalogo.component.ts	2026-12-03 17:22:21.000000000 +0000
++++ b/Frontend/src/app/pages/catalogo/catalogo.component.ts	2026-12-04 20:12:00.573724995 +0000
+@@ -67,7 +67,17 @@
+         <div class="grid-4">
+           @for (obra of obrasFiltradas(); track obra.idObra) {
+             <div class="card art-card">
+-              <a [routerLink]="['/obras', obra.idObra]" class="art-thumb" [class]="'art-gradient-' + (obra.idObra % 6)"></a>
++              <a [routerLink]="['/obras', obra.idObra]" class="art-thumb" [class]="'art-gradient-' + (obra.idObra % 6)">
++                @if (obra.imagenUrl) {
++                  <img
++                    [src]="obra.imagenUrl"
++                    [alt]="obra.titulo"
++                    loading="lazy"
++                    referrerpolicy="no-referrer"
++                    (error)="ocultarImagen($event)"
++                  />
++                }
++              </a>
+               <div class="art-body">
+                 <a [routerLink]="['/obras', obra.idObra]" class="art-title">{{ obra.titulo }}</a>
+                 <p class="art-meta">
+@@ -119,6 +129,13 @@
+       height: 150px;
+       border-radius: 10px;
+       border: 1px solid rgba(255,255,255,0.06);
++      overflow: hidden;
++    }
++    .art-thumb img {
++      display: block;
++      width: 100%;
++      height: 100%;
++      object-fit: cover;
+     }
+     .art-body {
+       display: flex;
+@@ -222,6 +239,11 @@
+     }
+   }
+ 
++  /** Si la imagen no carga, se oculta y se ve el degradado de respaldo. */
++  ocultarImagen(event: Event): void {
++    (event.target as HTMLImageElement).style.display = 'none';
++  }
++
+   toggleFavorito(idObra: number): void {
+     if (!this.auth.isAuthenticated()) {
+       alert('Inicia sesión en Acceso para guardar obras en favoritos.');
+diff -ruN -x node_modules a/Frontend/src/app/pages/detalle-obra/detalle-obra.component.ts Museo_Virtual_Project-master/Frontend/src/app/pages/detalle-obra/detalle-obra.component.ts
+--- a/Frontend/src/app/pages/detalle-obra/detalle-obra.component.ts	2026-12-03 17:22:21.000000000 +0000
++++ b/Frontend/src/app/pages/detalle-obra/detalle-obra.component.ts	2026-12-04 20:12:09.851841698 +0000
+@@ -28,6 +28,17 @@
+         <div class="detail-grid">
+           <div class="card viewer-card">
+             <div class="viewer-stage" [class]="'art-gradient-' + (obra()!.idObra % 6)">
++              @if (mediaActual(); as media) {
++                @if (media.tipo === 'imagen') {
++                  <img
++                    class="viewer-img"
++                    [src]="media.url"
++                    [alt]="obra()!.titulo"
++                    referrerpolicy="no-referrer"
++                    (error)="ocultarImagen($event)"
++                  />
++                }
++              }
+               <div class="viewer-badge">
+                 <span class="pill-badge accent">{{ tabLabel() }}</span>
+                 @if (mediaActual()) {
+@@ -173,13 +184,24 @@
+       padding: 14px;
+     }
+     .viewer-stage {
++      position: relative;
+       height: 430px;
+       border-radius: 12px;
+       display: flex;
+       align-items: flex-end;
+       overflow: hidden;
+     }
++    .viewer-img {
++      position: absolute;
++      inset: 0;
++      width: 100%;
++      height: 100%;
++      object-fit: contain;
++      background: #0b0f17;
++    }
+     .viewer-badge {
++      position: relative;
++      z-index: 1;
+       width: 100%;
+       padding: 18px;
+       background: linear-gradient(to top, rgba(11, 15, 23, 0.85), transparent);
+@@ -310,6 +332,11 @@
+     return this.multimedia().find((m) => m.tipo === this.activeTab());
+   }
+ 
++  /** Si la imagen no carga, se oculta y se ve el degradado de respaldo. */
++  ocultarImagen(event: Event): void {
++    (event.target as HTMLImageElement).style.display = 'none';
++  }
++
+   cargarObra(id: number): void {
+     this.loading.set(true);
+     this.feedback.set('');
+diff -ruN -x node_modules a/WebApiMuseoVirtual/Features/Obras/AppServices/ObrasAppService.cs Museo_Virtual_Project-master/WebApiMuseoVirtual/Features/Obras/AppServices/ObrasAppService.cs
+--- a/WebApiMuseoVirtual/Features/Obras/AppServices/ObrasAppService.cs	2026-12-03 17:22:21.000000000 +0000
++++ b/WebApiMuseoVirtual/Features/Obras/AppServices/ObrasAppService.cs	2026-12-04 20:12:00.573303209 +0000
+@@ -55,7 +55,14 @@
+     public async Task<IEnumerable<CatalogoObraResponse>> GetCatalogoAsync()
+     {
+         var catalogo = await _repository.GetCatalogoAsync();
+-        return catalogo.Select(c => _domainService.MapCatalogoToResponse(c));
++        var imagenes = await _repository.GetImagenesPrincipalesAsync();
++
++        return catalogo.Select(c =>
++        {
++            var response = _domainService.MapCatalogoToResponse(c);
++            response.ImagenUrl = imagenes.GetValueOrDefault(c.IdObra);
++            return response;
++        }).ToList();
+     }
+ 
+     public async Task<IEnumerable<ObraMultimediaResponse>> GetMultimediaAsync(int idObra)
+diff -ruN -x node_modules a/WebApiMuseoVirtual/Features/Obras/Dtos/ObraDto.cs Museo_Virtual_Project-master/WebApiMuseoVirtual/Features/Obras/Dtos/ObraDto.cs
+--- a/WebApiMuseoVirtual/Features/Obras/Dtos/ObraDto.cs	2026-12-03 17:22:21.000000000 +0000
++++ b/WebApiMuseoVirtual/Features/Obras/Dtos/ObraDto.cs	2026-12-04 20:11:47.384463460 +0000
+@@ -74,6 +74,7 @@
+     public bool EnVenta { get; set; }
+     public decimal? Precio { get; set; }
+     public string? Moneda { get; set; }
++    public string? ImagenUrl { get; set; }
+ }
+ 
+ public class ObraMultimediaResponse
+diff -ruN -x node_modules a/WebApiMuseoVirtual/Infrastructure/Interfaces/IObrasRepository.cs Museo_Virtual_Project-master/WebApiMuseoVirtual/Infrastructure/Interfaces/IObrasRepository.cs
+--- a/WebApiMuseoVirtual/Infrastructure/Interfaces/IObrasRepository.cs	2026-12-03 17:22:21.000000000 +0000
++++ b/WebApiMuseoVirtual/Infrastructure/Interfaces/IObrasRepository.cs	2026-12-04 20:12:00.572910778 +0000
+@@ -11,6 +11,7 @@
+     Task<Obra> SetActivaAsync(int id, bool activa);
+     Task<IEnumerable<VwCatalogoObra>> GetCatalogoAsync();
+     Task<IEnumerable<ObraMultimedium>> GetMultimediaAsync(int idObra);
++    Task<Dictionary<int, string>> GetImagenesPrincipalesAsync();
+     Task<IEnumerable<Valoracion>> GetValoracionesAsync(int idObra);
+     Task<Valoracion> AddOrUpdateValoracionAsync(int idUsuario, int idObra, byte puntuacion, string? comentario);
+     Task<IEnumerable<int>> GetFavoritosIdsAsync(int idUsuario);
+diff -ruN -x node_modules a/WebApiMuseoVirtual/Infrastructure/Repository/ObrasRepository.cs Museo_Virtual_Project-master/WebApiMuseoVirtual/Infrastructure/Repository/ObrasRepository.cs
+--- a/WebApiMuseoVirtual/Infrastructure/Repository/ObrasRepository.cs	2026-12-03 17:22:21.000000000 +0000
++++ b/WebApiMuseoVirtual/Infrastructure/Repository/ObrasRepository.cs	2026-12-04 20:12:00.573130421 +0000
+@@ -74,6 +74,23 @@
+         return await _context.VwCatalogoObras.ToListAsync();
+     }
+ 
++    /// <summary>
++    /// Devuelve la URL de la imagen principal de cada obra (si no hay principal, la primera imagen registrada).
++    /// </summary>
++    public async Task<Dictionary<int, string>> GetImagenesPrincipalesAsync()
++    {
++        var imagenes = await _context.ObraMultimedia
++            .Where(m => m.Tipo == "imagen")
++            .OrderByDescending(m => m.EsPrincipal)
++            .ThenBy(m => m.IdMultimedia)
++            .Select(m => new { m.IdObra, m.Url })
++            .ToListAsync();
++
++        return imagenes
++            .GroupBy(m => m.IdObra)
++            .ToDictionary(g => g.Key, g => g.First().Url);
++    }
++
+     public async Task<IEnumerable<ObraMultimedium>> GetMultimediaAsync(int idObra)
+     {
+         return await _context.ObraMultimedia

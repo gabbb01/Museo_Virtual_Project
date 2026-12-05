@@ -11,6 +11,8 @@ public interface IObrasRepository
     Task<Obra> SetActivaAsync(int id, bool activa);
     Task<IEnumerable<VwCatalogoObra>> GetCatalogoAsync();
     Task<IEnumerable<ObraMultimedium>> GetMultimediaAsync(int idObra);
+    Task<Dictionary<int, string>> GetImagenesPrincipalesAsync();
+    Task UpsertImagenPrincipalAsync(int idObra, string? url);
     Task<IEnumerable<Valoracion>> GetValoracionesAsync(int idObra);
     Task<Valoracion> AddOrUpdateValoracionAsync(int idUsuario, int idObra, byte puntuacion, string? comentario);
     Task<IEnumerable<int>> GetFavoritosIdsAsync(int idUsuario);

@@ -76,8 +76,29 @@ export class MuseoApiService {
     });
   }
 
-  getObraMultimedia(id: number): Observable<ObraMultimediaResponse[]> {
+ getObraMultimedia(id: number): Observable<ObraMultimediaResponse[]> {
     return this.http.get<ObraMultimediaResponse[]>(`${this.api}/obras/${id}/multimedia`);
+  }
+
+  saveObraMultimedia(
+    id: number,
+    req: { tipo: string; url: string; descripcion?: string | null; esPrincipal?: boolean }
+  ): Observable<ObraMultimediaResponse> {
+    return this.http.post<ObraMultimediaResponse>(`${this.api}/obras/${id}/multimedia`, req);
+  }
+  uploadObraMultimedia(
+    id: number,
+    tipo: string,
+    archivo: File,
+    descripcion?: string
+  ): Observable<ObraMultimediaResponse> {
+    const formData = new FormData();
+    formData.append('tipo', tipo);
+    formData.append('archivo', archivo);
+    if (descripcion) {
+      formData.append('descripcion', descripcion);
+    }
+    return this.http.post<ObraMultimediaResponse>(`${this.api}/obras/${id}/multimedia/upload`, formData);
   }
 
   getValoraciones(id: number): Observable<ValoracionResponse[]> {

@@ -106,3 +106,11 @@ public class ValoracionResponse
     public string? Comentario { get; set; }
     public DateTime Fecha { get; set; }
 }
+
+public class GuardarMultimediaRequest
+{
+    public string Tipo { get; set; } = string.Empty; // "audio", "modelo_3d", "imagen", "video"
+    public string Url { get; set; } = string.Empty;
+    public string? Descripcion { get; set; }
+    public bool EsPrincipal { get; set; } = false;
+}

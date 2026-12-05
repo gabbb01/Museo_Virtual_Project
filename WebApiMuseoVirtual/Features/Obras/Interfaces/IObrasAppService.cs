@@ -15,4 +15,5 @@ public interface IObrasAppService
     Task<ValoracionResponse> AddOrUpdateValoracionAsync(int idUsuario, int idObra, CrearValoracionRequest request);
     Task<IEnumerable<int>> GetFavoritosIdsAsync(int idUsuario);
     Task<bool> ToggleFavoritoAsync(int idUsuario, int idObra);
+    Task<ObraMultimediaResponse> AddOrUpdateMultimediaAsync(int idObra, GuardarMultimediaRequest request);
 }

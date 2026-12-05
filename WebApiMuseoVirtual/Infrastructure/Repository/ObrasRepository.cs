@@ -126,6 +126,36 @@ public class ObrasRepository : IObrasRepository
 
         await _context.SaveChangesAsync();
     }
+    public async Task<ObraMultimedium> UpsertMultimediaAsync(int idObra, string tipo, string url, string? descripcion, bool esPrincipal)
+    {
+        var tipoNormalizado = tipo.Trim().ToLower();
+        var cleanUrl = url.Trim();
+
+        var existente = await _context.ObraMultimedia
+            .FirstOrDefaultAsync(m => m.IdObra == idObra && m.Tipo == tipoNormalizado);
+
+        if (existente != null && tipoNormalizado != "imagen")
+        {
+            existente.Url = cleanUrl;
+            existente.Descripcion = descripcion?.Trim();
+            existente.EsPrincipal = esPrincipal;
+            await _context.SaveChangesAsync();
+            return existente;
+        }
+
+        var nuevo = new ObraMultimedium
+        {
+            IdObra = idObra,
+            Tipo = tipoNormalizado,
+            Url = cleanUrl,
+            Descripcion = descripcion?.Trim(),
+            EsPrincipal = esPrincipal
+        };
+
+        _context.ObraMultimedia.Add(nuevo);
+        await _context.SaveChangesAsync();
+        return nuevo;
+    }
 
     public async Task<IEnumerable<ObraMultimedium>> GetMultimediaAsync(int idObra)
     {

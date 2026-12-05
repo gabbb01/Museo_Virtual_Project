@@ -6,6 +6,7 @@ import {
   EstadoConservacion,
   Moneda,
   MovimientoArtistico,
+  ObraMultimediaResponse,
   ObraResponse,
   Tecnica
 } from '../../core/models/api.models';
@@ -159,6 +160,65 @@ import {
           </div>
         </form>
       </div>
+
+      @if (editandoId()) {
+        <div class="card" style="margin-top: 22px; border-color: var(--accent);">
+          <h2 class="card-title">Multimedia de la obra (Audioguía / Modelo 3D / Imagen)</h2>
+          <p class="selector-hint" style="margin-bottom: 14px;">
+            Guarda la ruta local en <code>Frontend/public/</code> (ej. <code>/audios/historia.mp3</code> o <code>/models/escultura.glb</code>).
+          </p>
+
+          <form (ngSubmit)="guardarMultimedia()" class="grid-3">
+            <div class="form-group">
+              <label class="form-label">Tipo de recurso *</label>
+              <select class="form-control" [(ngModel)]="mediaForm.tipo" name="mediaTipo" required>
+                <option value="audio">Audio (Historia de la obra)</option>
+                <option value="modelo_3d">Modelo 3D (.glb / .gltf)</option>
+                <option value="imagen">Imagen principal</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Seleccionar archivo desde tu PC *</label>
+              <input
+                type="file"
+                class="form-control"
+                [accept]="mediaForm.tipo === 'audio' ? 'audio/*' : (mediaForm.tipo === 'modelo_3d' ? '.glb,.gltf' : 'image/*')"
+                (change)="onArchivoSeleccionado($event)"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Descripción / Título</label>
+              <input
+                type="text"
+                class="form-control"
+                [(ngModel)]="mediaForm.descripcion"
+                name="mediaDesc"
+                placeholder="Contexto histórico de la obra"
+              />
+            </div>
+
+            <div style="grid-column: 1 / -1;">
+              <button type="submit" class="btn btn-primary" [disabled]="savingMedia() || !archivoSeleccionado">
+                {{ savingMedia() ? 'Subiendo archivo...' : 'Subir y vincular a la obra' }}
+              </button>
+            </div>
+          </form>
+
+          @if (multimediaActual().length > 0) {
+            <div class="media-list">
+              @for (m of multimediaActual(); track m.idMultimedia) {
+                <div class="media-item">
+                  <span class="pill-badge accent">{{ m.tipo }}</span>
+                  <code>{{ m.url }}</code>
+                  <span style="color: var(--text-secondary); font-size: 12px;">{{ m.descripcion }}</span>
+                </div>
+              }
+            </div>
+          }
+        </div>
+      }
     </div>
   `,
   styles: [`
@@ -193,6 +253,24 @@ import {
       background: var(--bg-subtle);
       color: var(--text-primary);
     }
+    .media-list {
+      margin-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-top: 1px solid var(--border-color);
+      padding-top: 14px;
+    }
+    .media-item {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      font-size: 13px;
+    }
   `]
 })
 export class AdminObrasComponent implements OnInit {
@@ -204,10 +282,12 @@ export class AdminObrasComponent implements OnInit {
   readonly movimientos = signal<MovimientoArtistico[]>([]);
   readonly estados = signal<EstadoConservacion[]>([]);
   readonly monedas = signal<Moneda[]>([]);
+  readonly multimediaActual = signal<ObraMultimediaResponse[]>([]);
 
   readonly editandoId = signal<number | null>(null);
   readonly editandoActiva = signal(true);
   readonly saving = signal(false);
+  readonly savingMedia = signal(false);
   readonly mensaje = signal('');
   readonly errorMsg = signal('');
 
@@ -226,6 +306,19 @@ export class AdminObrasComponent implements OnInit {
     descripcion: ''
   };
 
+  mediaForm = {
+    tipo: 'audio',
+    url: '',
+    descripcion: ''
+  };
+
+  archivoSeleccionado: File | null = null;
+
+  onArchivoSeleccionado(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.archivoSeleccionado = input.files?.[0] ?? null;
+  }
+
   ngOnInit(): void {
     this.cargarObras();
     this.api.getCategorias().subscribe({ next: (d) => this.categorias.set(d) });
@@ -242,6 +335,7 @@ export class AdminObrasComponent implements OnInit {
   nuevaObra(): void {
     this.editandoId.set(null);
     this.editandoActiva.set(true);
+    this.multimediaActual.set([]);
     this.mensaje.set('');
     this.errorMsg.set('');
     this.form = {
@@ -276,6 +370,7 @@ export class AdminObrasComponent implements OnInit {
     this.editandoActiva.set(o.activa);
     this.mensaje.set('');
     this.errorMsg.set('');
+    this.mediaForm = { tipo: 'audio', url: '', descripcion: '' };
     this.form = {
       titulo: o.titulo,
       anioCreacion: o.anioCreacion ?? null,
@@ -290,6 +385,13 @@ export class AdminObrasComponent implements OnInit {
       enVenta: o.enVenta,
       descripcion: o.descripcion ?? ''
     };
+    this.cargarMultimediaObra(o.idObra);
+  }
+
+  cargarMultimediaObra(idObra: number): void {
+    this.api.getObraMultimedia(idObra).subscribe({
+      next: (m) => this.multimediaActual.set(m)
+    });
   }
 
   guardar(): void {
@@ -323,7 +425,7 @@ export class AdminObrasComponent implements OnInit {
           this.saving.set(false);
           this.mensaje.set(`Obra "${creada.titulo}" creada con ID #${creada.idObra}.`);
           this.cargarObras();
-          this.nuevaObra();
+          this.seleccionarObra(creada);
         },
         error: (err) => {
           this.saving.set(false);
@@ -331,6 +433,37 @@ export class AdminObrasComponent implements OnInit {
         }
       });
     }
+  }
+
+ guardarMultimedia(): void {
+    const id = this.editandoId();
+    if (!id || !this.archivoSeleccionado) {
+      this.errorMsg.set('Selecciona un archivo primero.');
+      return;
+    }
+
+    this.savingMedia.set(true);
+    this.errorMsg.set('');
+    this.mensaje.set('');
+
+    this.api.uploadObraMultimedia(
+      id,
+      this.mediaForm.tipo,
+      this.archivoSeleccionado,
+      this.mediaForm.descripcion
+    ).subscribe({
+      next: () => {
+        this.savingMedia.set(false);
+        this.mensaje.set(`Archivo "${this.archivoSeleccionado?.name}" subido y vinculado a la obra #${id}.`);
+        this.archivoSeleccionado = null;
+        this.mediaForm.descripcion = '';
+        this.cargarMultimediaObra(id);
+      },
+      error: (err) => {
+        this.savingMedia.set(false);
+        this.errorMsg.set(err.error?.message || 'No se pudo subir el archivo.');
+      }
+    });
   }
 
   toggleActiva(): void {

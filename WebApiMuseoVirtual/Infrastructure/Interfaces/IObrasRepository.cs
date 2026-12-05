@@ -17,4 +17,6 @@ public interface IObrasRepository
     Task<Valoracion> AddOrUpdateValoracionAsync(int idUsuario, int idObra, byte puntuacion, string? comentario);
     Task<IEnumerable<int>> GetFavoritosIdsAsync(int idUsuario);
     Task<bool> ToggleFavoritoAsync(int idUsuario, int idObra);
+    Task<ObraMultimedium> UpsertMultimediaAsync(int idObra, string tipo, string url, string? descripcion, bool esPrincipal);
 }
+

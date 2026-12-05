@@ -6,6 +6,35 @@ namespace WebApiMuseoVirtual.Features.Obras.AppServices;
 
 public class ObrasAppService : IObrasAppService
 {
+    public async Task<ObraMultimediaResponse> AddOrUpdateMultimediaAsync(int idObra, GuardarMultimediaRequest request)
+    {
+        var tiposPermitidos = new[] { "imagen", "video", "audio", "modelo_3d" };
+        var tipo = request.Tipo?.Trim().ToLower() ?? "";
+
+        if (!tiposPermitidos.Contains(tipo))
+            throw new ArgumentException("Tipo multimedia no válido. Use: imagen, video, audio o modelo_3d.");
+
+        if (string.IsNullOrWhiteSpace(request.Url))
+            throw new ArgumentException("La URL o ruta del archivo es obligatoria.");
+
+        var entidad = await _repository.UpsertMultimediaAsync(
+            idObra,
+            tipo,
+            request.Url,
+            request.Descripcion,
+            request.EsPrincipal
+        );
+
+        return new ObraMultimediaResponse
+        {
+            IdMultimedia = entidad.IdMultimedia,
+            Tipo = entidad.Tipo,
+            Url = entidad.Url,
+            Descripcion = entidad.Descripcion,
+            EsPrincipal = entidad.EsPrincipal
+        };
+    }
+
     private readonly IObrasRepository _repository;
     private readonly IObrasDomainService _domainService;
 

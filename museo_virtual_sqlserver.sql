@@ -1449,31 +1449,60 @@ BEGIN
 END;
 GO
 
--- 4.24. obra_multimedia (53 registros: las 4 obras insignia tienen imagen, video y modelo_3d)
+-- 4.24. obra_multimedia (imágenes locales verificadas en Frontend/public/images/obras/)
 INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) VALUES
-(1, 'imagen', 'https://cdn.lucem.hn/obras/luz-de-valle-hd.jpg', 'Fotografía de alta resolución con luz natural del lienzo original', 1),
+(1, 'imagen', '/images/obras/paisaje-1.jpg', 'Fotografía de alta resolución con luz natural del lienzo original', 1),
 (1, 'video', 'https://cdn.lucem.hn/obras/luz-de-valle-detalle.mp4', 'Recorrido macro de pinceladas y veladuras al óleo', 0),
 (1, 'modelo_3d', 'https://cdn.lucem.hn/obras/luz-de-valle.glb', 'Visor tridimensional de textura y marco restaurado', 0),
-(2, 'imagen', 'https://cdn.lucem.hn/obras/mercado-antiguo-hd.jpg', 'Digitalización de acuarela sobre papel de algodón', 1),
+(2, 'imagen', '/images/obras/acuarela-1.jpg', 'Digitalización de acuarela sobre papel de algodón', 1),
 (2, 'video', 'https://cdn.lucem.hn/obras/mercado-antiguo.mp4', 'Comentario curatorial sobre la obra', 0),
-(3, 'imagen', 'https://cdn.lucem.hn/obras/raices-hd.jpg', 'Vista frontal de la talla en cedro rojo', 1),
+(3, 'imagen', '/images/obras/talla-madera-figura.jpg', 'Vista frontal de la talla en cedro rojo', 1),
 (3, 'modelo_3d', 'https://cdn.lucem.hn/obras/raices.glb', 'Escaneo 3D 360 grados de la escultura', 0),
-(4, 'imagen', 'https://cdn.lucem.hn/obras/noche-en-copan-hd.jpg', 'Estampa en alta definición sobre papel algodón', 1),
-(4, 'modelo_3d', 'https://cdn.lucem.hn/obras/noche-en-copan.glb', 'Relieve digital del grabado en metal', 0);
-
-DECLARE @om INT = 5;
-WHILE @om <= 45
-BEGIN
-    INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal)
-    VALUES (
-        @om,
-        CASE WHEN @om IN (12, 37) THEN 'modelo_3d' ELSE 'imagen' END,
-        'https://cdn.lucem.hn/obras/obra_' + CAST(@om AS VARCHAR(5)) + '.jpg',
-        'Archivo multimedia oficial de conservación digital para obra #' + CAST(@om AS VARCHAR(5)),
-        1
-    );
-    SET @om = @om + 1;
-END;
+(4, 'imagen', '/images/obras/estela-maya.jpg', 'Estampa en alta definición sobre papel algodón', 1),
+(4, 'modelo_3d', 'https://cdn.lucem.hn/obras/noche-en-copan.glb', 'Relieve digital del grabado en metal', 0),
+(5, 'imagen', '/images/obras/paisaje-2.jpg', 'Vista principal de Bruma sobre Celaque', 1),
+(6, 'imagen', '/images/obras/marina-1.jpg', 'Vista principal de Atardecer en Roatán', 1),
+(7, 'imagen', '/images/obras/bronce-edad.jpg', 'Vista principal de Danza Lenca', 1),
+(8, 'imagen', '/images/obras/paisaje-3.jpg', 'Vista principal de San Antonio de Oriente', 1),
+(9, 'imagen', '/images/obras/foto-1.jpg', 'Captura fotográfica de Silencio del Pinar', 1),
+(10, 'imagen', '/images/obras/dibujo-1.jpg', 'Dibujo arquitectónico de Catedral de Comayagua', 1),
+(11, 'imagen', '/images/obras/paisaje-4.jpg', 'Acuarela en veladuras de Neblina en La Tigra', 1),
+(12, 'imagen', '/images/obras/columna-prehispanica.jpg', 'Captura principal de Estela del Tiempo', 1),
+(12, 'modelo_3d', 'https://cdn.lucem.hn/obras/estela-del-tiempo.glb', 'Escultura digital interactiva 3D', 0),
+(13, 'imagen', '/images/obras/dibujo-2.jpg', 'Vista principal de Callejón de Tegucigalpa', 1),
+(14, 'imagen', '/images/obras/busto-marmol-joven.jpg', 'Vista principal de Guardianes de Piedra', 1),
+(15, 'imagen', '/images/obras/foto-2.jpg', 'Captura analógica de Reflejos del Ulúa', 1),
+(16, 'imagen', '/images/obras/los-girasoles.jpg', 'Vista principal de Vendedora de Flores', 1),
+(17, 'imagen', '/images/obras/paisaje-5.jpg', 'Vista principal de Solsticio en Omoa', 1),
+(18, 'imagen', '/images/obras/familia-monet-argenteuil.jpg', 'Vista principal de Jardín de Guacamayas', 1),
+(19, 'imagen', '/images/obras/grabado-1.jpg', 'Litografía expresionista Trazos Urbanos IV', 1),
+(20, 'imagen', '/images/obras/marina-2.jpg', 'Vista principal de Velero en el Golfo', 1),
+(21, 'imagen', '/images/obras/caballo-bronce.jpg', 'Vista principal de Eco de la Ceiba', 1),
+(22, 'imagen', '/images/obras/dibujo-3.jpg', 'Acuarela Lluvia en Santa Lucía', 1),
+(23, 'imagen', '/images/obras/foto-3.jpg', 'Fotografía Sendero de Cayos Cochinos', 1),
+(24, 'imagen', '/images/obras/los-musicos.jpg', 'Estudio de claroscuro en Choluteca', 1),
+(25, 'imagen', '/images/obras/vasija-ceremonial.jpg', 'Cerámica artesanal Vasija Ceremonial Bruñida', 1),
+(26, 'imagen', '/images/obras/paisaje-6.jpg', 'Vista principal de Horizonte de Yuscarán', 1),
+(27, 'imagen', '/images/obras/dibujo-4.jpg', 'Dibujo Estudio del Parque Central', 1),
+(28, 'imagen', '/images/obras/mujer-jarra-agua.jpg', 'Pintura al temple Madonna de los Pinos', 1),
+(29, 'imagen', '/images/obras/relieve-solar.jpg', 'Composición Mosaico del Sol', 1),
+(30, 'imagen', '/images/obras/los-cosechadores.jpg', 'Vista principal de Tarde en Valle de Ángeles', 1),
+(31, 'imagen', '/images/obras/grabado-2.jpg', 'Serigrafía del Caribe', 1),
+(32, 'imagen', '/images/obras/caminante-niebla.jpg', 'Vista principal de Sueño de la Moskitia', 1),
+(33, 'imagen', '/images/obras/talla-madera-totem.jpg', 'Escultura Tótem del Bosque', 1),
+(34, 'imagen', '/images/obras/corriente-del-golfo.jpg', 'Vista principal de Tríptico del Atlántida', 1),
+(35, 'imagen', '/images/obras/dibujo-5.jpg', 'Archivo documental Sombras de Gracias', 1),
+(36, 'imagen', '/images/obras/parade-de-cirque.jpg', 'Acuarela Flor de Izote', 1),
+(37, 'imagen', '/images/obras/orbe-mesoamericano.jpg', 'Vista principal de Orbe Mesoamericano', 1),
+(37, 'modelo_3d', 'https://cdn.lucem.hn/obras/orbe-mesoamericano.glb', 'Modelo 3D interactivo Orbe Mesoamericano', 0),
+(38, 'imagen', '/images/obras/jugadores-de-cartas.jpg', 'Óleo Campesinos al Alba', 1),
+(39, 'imagen', '/images/obras/grabado-3.jpg', 'Aguafuerte Geometría de Copán', 1),
+(40, 'imagen', '/images/obras/gran-ola-kanagawa.jpg', 'Vista principal de Tormenta en el Pacífico', 1),
+(41, 'imagen', '/images/obras/busto-marmol-musa.jpg', 'Escultura Busto de la Musa', 1),
+(42, 'imagen', '/images/obras/libertad-pueblo.jpg', 'Vista principal de Pulso Urbano', 1),
+(43, 'imagen', '/images/obras/grabado-4.jpg', 'Arte textil Tapiz de Guancascos', 1),
+(44, 'imagen', '/images/obras/paisaje-1.jpg', 'Vista principal de Mañana en Siguatepeque', 1),
+(45, 'imagen', '/images/obras/aristoteles-homero.jpg', 'Registro de Retablo Colonial Antiguo', 1);
 GO
 
 -- 4.25. historial_conservacion (30 registros)
@@ -1710,7 +1739,7 @@ GO
 INSERT INTO dbo.obra (id_categoria, id_tecnica, id_movimiento, id_estado_conservacion, id_moneda, titulo, anio_creacion, descripcion, alto_cm, ancho_cm, profundidad_cm, en_venta, precio, fecha_ingreso, activa)
 VALUES (1, 1, 5, 1, 1, 'Sendero de Ojojona', 2016, 'Callejón empedrado y alfarería tradicional del sur de Francisco Morazán.', 60.00, 80.00, NULL, 1, 9200.00, '2024-05-26', 1);
 INSERT INTO dbo.obra_artista (id_obra, id_artista, rol_artista) VALUES (46, 20, 'Autor');
-INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) VALUES (46, 'imagen', 'https://cdn.lucem.hn/obras/obra_46.jpg', 'Vista principal de Sendero de Ojojona', 1);
+INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) VALUES (46, 'imagen', '/images/obras/paisaje-3.jpg', 'Vista principal de Sendero de Ojojona', 1);
 UPDATE dbo.detalle_orden SET id_obra = 46, precio_unitario = 9200.00 WHERE id_orden = 30;
 UPDATE dbo.orden_compra SET subtotal = 9200.00, impuesto = 1380.00, total = 10580.00 WHERE id_orden = 30;
 UPDATE dbo.pago SET monto = 5290.00 WHERE id_orden = 30;
@@ -1808,14 +1837,14 @@ INSERT INTO dbo.obra_artista (id_obra, id_artista, rol_artista) VALUES
 (@idObraArchivada, 44, 'Autor');
 
 INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) VALUES
-(@idObraUtila, 'imagen', 'https://cdn.lucem.hn/obras/brisa-de-utila-hd.jpg', 'Fotografía principal en alta resolución', 1),
+(@idObraUtila, 'imagen', '/images/obras/marina-1.jpg', 'Fotografía principal en alta resolución', 1),
 (@idObraUtila, 'video', 'https://cdn.lucem.hn/obras/brisa-de-utila-detalle.mp4', 'Detalle de textura al óleo', 0),
-(@idObraMonolito, 'imagen', 'https://cdn.lucem.hn/obras/monolito-del-sur-hd.jpg', 'Vista frontal en bronce cepillado', 1),
+(@idObraMonolito, 'imagen', '/images/obras/estela-maya.jpg', 'Vista frontal en bronce cepillado', 1),
 (@idObraMonolito, 'modelo_3d', 'https://cdn.lucem.hn/obras/monolito-del-sur.glb', 'Modelo 3D interactivo 360°', 0),
-(@idObraFerrocarril, 'imagen', 'https://cdn.lucem.hn/obras/boceto-ferrocarril-hd.jpg', 'Digitalización sobre papel algodón', 1),
-(@idObraMapa, 'imagen', 'https://cdn.lucem.hn/obras/mapa-tegucigalpa-1912.jpg', 'Registro documental de archivo', 1),
-(@idObraPlaza, 'imagen', 'https://cdn.lucem.hn/obras/plaza-central-hd.jpg', 'Vista general de acuarela', 1),
-(@idObraArchivada, 'imagen', 'https://cdn.lucem.hn/obras/estudio-cromatico.jpg', 'Registro interno de bodega', 1);
+(@idObraFerrocarril, 'imagen', '/images/obras/grabado-5.jpg', 'Digitalización sobre papel algodón', 1),
+(@idObraMapa, 'imagen', '/images/obras/grabado-6.jpg', 'Registro documental de archivo', 1),
+(@idObraPlaza, 'imagen', '/images/obras/acuarela-1.jpg', 'Vista general de acuarela', 1),
+(@idObraArchivada, 'imagen', '/images/obras/impresion-sol-naciente.jpg', 'Registro interno de bodega', 1);
 
 -- Exposición finalizada (#16) y eventos adicionales (cupo lleno, cancelado y finalizado)
 INSERT INTO dbo.exposicion (id_sala, titulo, descripcion, fecha_inicio, fecha_fin, es_permanente, estado)
@@ -1859,7 +1888,7 @@ INSERT INTO dbo.obra (id_categoria, id_tecnica, id_movimiento, id_estado_conserv
 VALUES (1, 1, 6, 1, 1, 'Crepúsculo en Tela', 2022, 'Óleo sobre lienzo de playa caribeña al caer la tarde.', 65.00, 90.00, NULL, 1, 11200.00, '2025-07-10', 1);
 DECLARE @idObraTela INT = SCOPE_IDENTITY();
 INSERT INTO dbo.obra_artista (id_obra, id_artista, rol_artista) VALUES (@idObraTela, 16, 'Autor');
-INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) VALUES (@idObraTela, 'imagen', 'https://cdn.lucem.hn/obras/crepusculo-en-tela-hd.jpg', 'Vista principal', 1);
+INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) VALUES (@idObraTela, 'imagen', '/images/obras/marina-2.jpg', 'Vista principal', 1);
 
 INSERT INTO dbo.orden_compra (id_cliente, id_estado_orden, id_moneda, subtotal, impuesto, total)
 VALUES (@idValeriaPersona, @idEstadoPagada, 1, 11200.00, 1680.00, 12880.00);
@@ -1868,6 +1897,100 @@ INSERT INTO dbo.detalle_orden (id_orden, id_obra, cantidad, precio_unitario)
 VALUES (@idOrdenValeriaPagada, @idObraTela, 1, 11200.00);
 INSERT INTO dbo.pago (id_orden, id_metodo_pago, monto, referencia, estado)
 VALUES (@idOrdenValeriaPagada, 4, 12880.00, 'REF-LUCEM-VAL001', 'aprobado');
+GO
+
+-- ============================================================================
+-- 4.39. OBRAS MAESTRAS REALES DE COLECCIÓN UNIVERSAL (16 obras con artistas reales)
+-- ============================================================================
+CREATE TABLE #ArtistasReales (
+    pnombre VARCHAR(45),
+    papellido VARCHAR(45),
+    identificacion VARCHAR(20),
+    id_ciudad INT,
+    id_pais INT,
+    nombre_artistico VARCHAR(120),
+    fecha_fallecimiento DATE,
+    biografia VARCHAR(1000)
+);
+
+INSERT INTO #ArtistasReales VALUES
+('Vincent',    'van Gogh',      'ART-HIST-001', 12, 10, 'Vincent van Gogh',       '1890-07-29', 'Pintor neerlandés, figura central del postimpresionismo cuya obra transformó el color y la pincelada expresiva en el arte moderno.'),
+('Leonardo',   'da Vinci',      'ART-HIST-002', 13, 11, 'Leonardo da Vinci',      '1519-05-02', 'Polímata del Renacimiento italiano reconocido por su dominio del sfumato, la anatomía y obras universales como La Gioconda.'),
+('Johannes',   'Vermeer',       'ART-HIST-003', 12, 10, 'Johannes Vermeer',       '1675-12-15', 'Maestro del Siglo de Oro neerlandés célebre por sus escenas de interior y tratamiento luminoso del color.'),
+('Sandro',     'Botticelli',    'ART-HIST-004', 13, 11, 'Sandro Botticelli',      '1510-05-17', 'Pintor del Quattrocento florentino autor de obras mitológicas emblemáticas del Renacimiento italiano.'),
+('Edvard',     'Munch',         'ART-HIST-005', 14, 12, 'Edvard Munch',           '1944-01-23', 'Pintor y grabador noruego pionero del expresionismo moderno, explorador de la emoción humana.'),
+('Diego',      'Velázquez',     'ART-HIST-006', 11, 9,  'Diego Velázquez',        '1660-08-06', 'Máximo exponente del Barroco español y pintor de cámara del rey Felipe IV.'),
+('Claude',     'Monet',         'ART-HIST-007', 12, 10, 'Claude Monet',           '1926-12-05', 'Pintor francés fundador del impresionismo, dedicado al estudio de la luz y la atmósfera al aire libre.'),
+('Gustav',     'Klimt',         'ART-HIST-008', 14, 12, 'Gustav Klimt',           '1918-02-06', 'Pintor simbolista austriaco referente del modernismo vienés y el uso ornamental del pan de oro.'),
+('Rembrandt',  'van Rijn',      'ART-HIST-009', 12, 10, 'Rembrandt van Rijn',     '1669-10-04', 'Maestro barroco neerlandés célebre por su dominio del claroscuro y el retrato psicológico.'),
+('Katsushika', 'Hokusai',       'ART-HIST-010', NULL,14,'Katsushika Hokusai',    '1849-05-10', 'Maestro japonés del grabado ukiyo-e, autor de la serie Treinta y seis vistas del monte Fuji.'),
+('Auguste',    'Rodin',         'ART-HIST-011', 12, 10, 'Auguste Rodin',          '1917-11-17', 'Escultor francés considerado el padre de la escultura moderna por su modelado expresivo en bronce.'),
+('Doménikos',  'Theotokópoulos','ART-HIST-012', 11, 9,  'El Greco',               '1614-04-07', 'Pintor del Renacimiento tardío y manierismo español conocido por sus figuras alargadas y cielos dramáticos.'),
+('Edgar',      'Degas',         'ART-HIST-013', 12, 10, 'Edgar Degas',            '1917-09-27', 'Pintor y escultor francés vinculado al impresionismo, célebre por sus escenas de ballet y movimiento.'),
+('Antonio',    'Canova',        'ART-HIST-014', 13, 11, 'Antonio Canova',         '1822-10-13', 'Escultor italiano máximo representante del neoclasicismo europeo en mármol de Carrara.'),
+('Caspar',     'Friedrich',     'ART-HIST-015', 14, 12, 'Caspar David Friedrich', '1840-05-07', 'Pintor paisajista alemán emblemático del romanticismo y la contemplación sublime de la naturaleza.');
+
+DECLARE @pnombre VARCHAR(45), @papellido VARCHAR(45), @ident VARCHAR(20), @idCiudad INT, @idPais INT, @nomArt VARCHAR(120), @fFall DATE, @bio VARCHAR(1000);
+DECLARE curArt CURSOR LOCAL FOR SELECT pnombre, papellido, identificacion, id_ciudad, id_pais, nombre_artistico, fecha_fallecimiento, biografia FROM #ArtistasReales;
+OPEN curArt;
+FETCH NEXT FROM curArt INTO @pnombre, @papellido, @ident, @idCiudad, @idPais, @nomArt, @fFall, @bio;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM dbo.artista WHERE nombre_artistico = @nomArt)
+    BEGIN
+        INSERT INTO dbo.persona (id_ciudad, pnombre, papellido, identificacion) VALUES (@idCiudad, @pnombre, @papellido, @ident);
+        INSERT INTO dbo.artista (id_persona, id_pais, nombre_artistico, fecha_fallecimiento, biografia) VALUES (SCOPE_IDENTITY(), @idPais, @nomArt, @fFall, @bio);
+    END
+    FETCH NEXT FROM curArt INTO @pnombre, @papellido, @ident, @idCiudad, @idPais, @nomArt, @fFall, @bio;
+END
+CLOSE curArt;
+DEALLOCATE curArt;
+DROP TABLE #ArtistasReales;
+
+CREATE TABLE #ObrasReales (
+    titulo VARCHAR(200), nombre_artistico VARCHAR(120), id_categoria INT, id_tecnica INT, id_movimiento INT,
+    id_estado_conservacion INT, id_moneda INT, anio_creacion SMALLINT, descripcion VARCHAR(1000),
+    alto_cm DECIMAL(8,2), ancho_cm DECIMAL(8,2), profundidad_cm DECIMAL(8,2), en_venta BIT, precio DECIMAL(12,2),
+    img_url VARCHAR(255), img_desc VARCHAR(200)
+);
+
+INSERT INTO #ObrasReales VALUES
+('La noche estrellada', 'Vincent van Gogh', 1, 1, 7, 1, 2, 1889, 'Óleo sobre lienzo pintado en Saint-Rémy-de-Provence; retrata el cielo nocturno en remolinos luminosos sobre un pueblo sereno y un ciprés en primer plano.', 73.70, 92.10, NULL, 0, NULL, '/images/obras/la-noche-estrellada.jpg', 'Reproducción museográfica en alta resolución de La noche estrellada'),
+('La Gioconda (Mona Lisa)', 'Leonardo da Vinci', 1, 1, 1, 14, 2, 1503, 'Retrato renacentista célebre por la técnica del sfumato, la mirada enigmática y el paisaje atmosférico de fondo.', 77.00, 53.00, NULL, 0, NULL, '/images/obras/mona-lisa.jpg', 'Digitalización de conservación de La Gioconda'),
+('La joven de la perla', 'Johannes Vermeer', 1, 1, 2, 1, 2, 1665, 'Tronie barroco de iluminación íntima que destaca el turbante ultramar y el destello nacarado del pendiente.', 44.50, 39.00, NULL, 0, NULL, '/images/obras/joven-de-la-perla.jpg', 'Vista principal de La joven de la perla'),
+('El nacimiento de Venus', 'Sandro Botticelli', 1, 4, 1, 1, 2, 1485, 'Obra cumbre del Renacimiento florentino que representa la llegada de Venus sobre una concha marina impulsada por los vientos.', 172.50, 278.50, NULL, 0, NULL, '/images/obras/nacimiento-de-venus.jpg', 'Vista panorámica de El nacimiento de Venus'),
+('El grito', 'Edvard Munch', 1, 4, 9, 2, 2, 1893, 'Composición expresionista de cielo ondulante rojo y anaranjado que simboliza la angustia existencial moderna.', 91.00, 73.50, NULL, 0, NULL, '/images/obras/el-grito.jpg', 'Vista principal de El grito'),
+('Las meninas', 'Diego Velázquez', 1, 1, 2, 14, 2, 1656, 'Obra maestra del Barroco español con compleja perspectiva de espejos y retrato de la infanta Margarita en el taller real.', 318.00, 276.00, NULL, 0, NULL, '/images/obras/las-meninas.jpg', 'Digitalización de Las meninas'),
+('Impresión, sol naciente', 'Claude Monet', 1, 1, 6, 1, 2, 1872, 'Vista matinal del puerto de Le Havre cuya pincelada suelta y estudio cromático dieron nombre al movimiento impresionista.', 48.00, 63.00, NULL, 0, NULL, '/images/obras/impresion-sol-naciente.jpg', 'Vista principal de Impresión, sol naciente'),
+('El beso', 'Gustav Klimt', 1, 1, 8, 1, 2, 1908, 'Pintura simbolista de la época dorada de Klimt, elaborada con pigmentos al óleo y detalles geométricos luminosos.', 180.00, 180.00, NULL, 0, NULL, '/images/obras/el-beso.jpg', 'Vista principal de El beso'),
+('La ronda de noche', 'Rembrandt van Rijn', 1, 1, 2, 14, 2, 1642, 'Retrato colectivo de la milicia cívica de Ámsterdam célebre por su dinamismo teatral y contraste de luces y sombras.', 363.00, 437.00, NULL, 0, NULL, '/images/obras/ronda-de-noche.jpg', 'Vista principal de La ronda de noche'),
+('Campo de trigo con cipreses', 'Vincent van Gogh', 1, 1, 7, 1, 2, 1889, 'Paisaje provenzal de trazo enérgico donde los trigales dorados dialogan con las nubes arremolinadas y los cipreses.', 73.20, 93.40, NULL, 0, NULL, '/images/obras/campo-trigo-cipreses.jpg', 'Archivo Open Access Met Museum — Campo de trigo con cipreses'),
+('La gran ola de Kanagawa', 'Katsushika Hokusai', 4, 15, 8, 1, 2, 1831, 'Estampa ukiyo-e japonesa donde una monumental cresta marina en azul de Prusia enmarca al monte Fuji en el horizonte.', 25.70, 37.90, NULL, 1, 1450.00, '/images/obras/gran-ola-kanagawa.jpg', 'Archivo Open Access Met Museum — La gran ola de Kanagawa'),
+('El pensador', 'Auguste Rodin', 2, 10, 6, 1, 2, 1880, 'Escultura emblemática en bronce fundido que encarna la concentración intelectual y la fuerza anatómica.', 186.00, 98.00, 140.00, 0, NULL, '/images/obras/el-pensador.jpg', 'Archivo Open Access Met Museum — El pensador en bronce'),
+('Vista de Toledo', 'El Greco', 1, 1, 2, 1, 2, 1599, 'Paisaje dramático de la ciudad de Toledo bajo un cielo tormentoso de verdes intensos y azules eléctricos.', 121.30, 108.60, NULL, 0, NULL, '/images/obras/vista-de-toledo.jpg', 'Archivo Open Access Met Museum — Vista de Toledo'),
+('La clase de danza', 'Edgar Degas', 1, 1, 6, 1, 2, 1874, 'Escena luminosa de ensayo de ballet en la Ópera de París con encuadre asimétrico y estudio del movimiento.', 83.50, 77.20, NULL, 0, NULL, '/images/obras/clase-de-danza.jpg', 'Archivo Open Access Met Museum — La clase de danza'),
+('Perseo con la cabeza de Medusa', 'Antonio Canova', 2, 11, 3, 1, 2, 1804, 'Escultura neoclásica tallada en mármol blanco con equilibrio anatómico inspirado en la estatuaria clásica grecorromana.', 242.60, 191.80, 102.90, 0, NULL, '/images/obras/perseo-medusa.jpg', 'Archivo Open Access Met Museum — Perseo con la cabeza de Medusa'),
+('El caminante sobre el mar de nubes', 'Caspar David Friedrich', 1, 1, 4, 1, 2, 1818, 'Ícono del romanticismo alemán que sitúa a un viajero solitario frente a cumbres montañosas cubiertas de niebla.', 94.80, 74.80, NULL, 1, 890.00, '/images/obras/caminante-niebla.jpg', 'Vista principal de El caminante sobre el mar de nubes');
+
+DECLARE @tit VARCHAR(200), @aNom VARCHAR(120), @cat INT, @tec INT, @mov INT, @est INT, @mon INT, @anio SMALLINT,
+        @desc VARCHAR(1000), @alto DECIMAL(8,2), @ancho DECIMAL(8,2), @prof DECIMAL(8,2), @venta BIT, @prec DECIMAL(12,2),
+        @iUrl VARCHAR(255), @iDesc VARCHAR(200);
+DECLARE curObras CURSOR LOCAL FOR SELECT titulo, nombre_artistico, id_categoria, id_tecnica, id_movimiento, id_estado_conservacion, id_moneda, anio_creacion, descripcion, alto_cm, ancho_cm, profundidad_cm, en_venta, precio, img_url, img_desc FROM #ObrasReales;
+OPEN curObras;
+FETCH NEXT FROM curObras INTO @tit, @aNom, @cat, @tec, @mov, @est, @mon, @anio, @desc, @alto, @ancho, @prof, @venta, @prec, @iUrl, @iDesc;
+WHILE @@FETCH_STATUS = 0
+BEGIN
+    INSERT INTO dbo.obra (id_categoria, id_tecnica, id_movimiento, id_estado_conservacion, id_moneda, titulo, anio_creacion, descripcion, alto_cm, ancho_cm, profundidad_cm, en_venta, precio, fecha_ingreso, activa)
+    VALUES (@cat, @tec, @mov, @est, @mon, @tit, @anio, @desc, @alto, @ancho, @prof, @venta, @prec, '2025-08-01', 1);
+    DECLARE @newObraId INT = SCOPE_IDENTITY();
+    DECLARE @idArt INT = (SELECT TOP 1 id_persona FROM dbo.artista WHERE nombre_artistico = @aNom);
+    IF @idArt IS NOT NULL INSERT INTO dbo.obra_artista (id_obra, id_artista, rol_artista) VALUES (@newObraId, @idArt, 'Autor');
+    INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) VALUES (@newObraId, 'imagen', @iUrl, @iDesc, 1);
+    FETCH NEXT FROM curObras INTO @tit, @aNom, @cat, @tec, @mov, @est, @mon, @anio, @desc, @alto, @ancho, @prof, @venta, @prec, @iUrl, @iDesc;
+END
+CLOSE curObras;
+DEALLOCATE curObras;
+DROP TABLE #ObrasReales;
 GO
 
 PRINT 'Base de datos museo_virtual creada, comentada, con vistas y poblada con datos reales exitosamente.';

@@ -9,6 +9,11 @@ public class ObrasDomainService : IObrasDomainService
     public ObraResponse MapToResponse(Obra obra)
     {
         var autor = obra.ObraArtista?.FirstOrDefault()?.IdArtistaNavigation?.NombreArtistico;
+        var imagenUrl = obra.ObraMultimedia?
+            .Where(m => m.Tipo == "imagen")
+            .OrderByDescending(m => m.EsPrincipal)
+            .ThenBy(m => m.IdMultimedia)
+            .FirstOrDefault()?.Url;
 
         return new ObraResponse
         {
@@ -33,7 +38,8 @@ public class ObrasDomainService : IObrasDomainService
             Precio = obra.Precio,
             Moneda = obra.IdMonedaNavigation?.Codigo,
             FechaIngreso = obra.FechaIngreso,
-            Activa = obra.Activa
+            Activa = obra.Activa,
+            ImagenUrl = imagenUrl
         };
     }
 

@@ -62,6 +62,7 @@ export interface CatalogoObraResponse {
   enVenta: boolean;
   precio?: number | null;
   moneda?: string | null;
+  imagenUrl?: string | null;
 }
 
 export interface ObraResponse {
@@ -87,6 +88,7 @@ export interface ObraResponse {
   moneda?: string | null;
   fechaIngreso: string;
   activa: boolean;
+  imagenUrl?: string | null;
 }
 
 export interface CrearObraRequest {
@@ -104,6 +106,7 @@ export interface CrearObraRequest {
   enVenta: boolean;
   precio?: number | null;
   fechaIngreso: string;
+  imagenUrl?: string | null;
 }
 
 export interface EditarObraRequest {
@@ -120,6 +123,7 @@ export interface EditarObraRequest {
   profundidadCm?: number | null;
   enVenta: boolean;
   precio?: number | null;
+  imagenUrl?: string | null;
 }
 
 export interface ObraMultimediaResponse {

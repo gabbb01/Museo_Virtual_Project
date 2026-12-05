@@ -31,47 +31,39 @@ import {
         <div class="alert alert-error">{{ errorMsg() }}</div>
       }
 
-      <div class="card" style="margin-bottom: 22px;">
-        <div class="table-wrap">
-          <table class="museum-table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Título</th>
-                <th>Categoría</th>
-                <th>Estado</th>
-                <th>Venta</th>
-                <th>Activa</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (o of obras(); track o.idObra) {
-                <tr>
-                  <td>{{ o.idObra }}</td>
-                  <td><strong>{{ o.titulo }}</strong></td>
-                  <td>{{ o.categoria }}</td>
-                  <td>{{ o.estadoConservacion }}</td>
-                  <td>{{ o.enVenta ? 'Sí' : 'No' }}</td>
-                  <td>
-                    <span class="pill-badge" [class.success]="o.activa" [class.danger]="!o.activa">
-                      {{ o.activa ? 'Activa' : 'Inactiva' }}
-                    </span>
-                  </td>
-                  <td>
-                    <button type="button" class="btn btn-outline btn-sm" (click)="seleccionarObra(o)">Editar</button>
-                  </td>
-                </tr>
-              }
-            </tbody>
-          </table>
-        </div>
+      <div class="card selector-card" [class.has-selection]="editandoId()">
+        <label class="form-label" for="selectorObra">Obra a editar</label>
+        <select
+          id="selectorObra"
+          class="form-control"
+          [ngModel]="editandoId()"
+          (ngModelChange)="onSeleccionarObra($event)"
+        >
+          <option [ngValue]="null">— Selecciona una obra para editarla —</option>
+          @for (o of obras(); track o.idObra) {
+            <option [ngValue]="o.idObra">
+              #{{ o.idObra }} · {{ o.titulo }}{{ o.activa ? '' : ' (inactiva)' }}
+            </option>
+          }
+        </select>
+        <p class="selector-hint">
+          {{ obras().length }} obras registradas. Al elegir una, sus datos se cargan abajo para editarlos.
+        </p>
       </div>
 
-      <div class="card">
+      <div class="card" [class.editing]="editandoId()">
         <h2 class="card-title">
-          {{ editandoId() ? 'Editar obra #' + editandoId() : 'Registrar / editar obra' }}
+          {{ editandoId() ? 'Editando obra #' + editandoId() : 'Registrar nueva obra' }}
         </h2>
+        @if (editandoId()) {
+          <p class="editing-banner">
+            <span class="pill-badge accent">Obra seleccionada</span>
+            <strong>{{ form.titulo }}</strong>
+            <span class="pill-badge" [class.success]="editandoActiva()" [class.danger]="!editandoActiva()">
+              {{ editandoActiva() ? 'Activa' : 'Inactiva' }}
+            </span>
+          </p>
+        }
 
         <form (ngSubmit)="guardar()" class="obra-form">
           <div class="grid-3">
@@ -168,7 +160,40 @@ import {
         </form>
       </div>
     </div>
-  `
+  `,
+  styles: [`
+    .selector-card {
+      margin-bottom: 22px;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .selector-card.has-selection {
+      border-color: var(--accent);
+    }
+    .selector-card.has-selection select {
+      border-color: var(--accent);
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .selector-hint {
+      margin: 8px 0 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .card.editing {
+      border-color: var(--accent);
+    }
+    .editing-banner {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin: 0 0 16px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+    }
+  `]
 })
 export class AdminObrasComponent implements OnInit {
   private readonly api = inject(MuseoApiService);
@@ -233,6 +258,17 @@ export class AdminObrasComponent implements OnInit {
       enVenta: true,
       descripcion: ''
     };
+  }
+
+  onSeleccionarObra(id: number | null): void {
+    if (id === null || id === undefined) {
+      this.nuevaObra();
+      return;
+    }
+    const obra = this.obras().find((o) => o.idObra === id);
+    if (obra) {
+      this.seleccionarObra(obra);
+    }
   }
 
   seleccionarObra(o: ObraResponse): void {

@@ -27,7 +27,18 @@ import {
       } @else {
         <div class="detail-grid">
           <div class="card viewer-card">
-            <div class="viewer-stage" [class]="'art-gradient-' + (obra()!.idObra % 6)">
+            <div [class]="'viewer-stage art-gradient-' + (obra()!.idObra % 6)">
+              @if (mediaActual(); as media) {
+                @if (media.tipo === 'imagen') {
+                  <img
+                    class="viewer-img"
+                    [src]="media.url"
+                    [alt]="obra()!.titulo"
+                    referrerpolicy="no-referrer"
+                    (error)="ocultarImagen($event)"
+                  />
+                }
+              }
               <div class="viewer-badge">
                 <span class="pill-badge accent">{{ tabLabel() }}</span>
                 @if (mediaActual()) {
@@ -173,13 +184,24 @@ import {
       padding: 14px;
     }
     .viewer-stage {
+      position: relative;
       height: 430px;
       border-radius: 12px;
       display: flex;
       align-items: flex-end;
       overflow: hidden;
     }
+    .viewer-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      background: #0b0f17;
+    }
     .viewer-badge {
+      position: relative;
+      z-index: 1;
       width: 100%;
       padding: 18px;
       background: linear-gradient(to top, rgba(11, 15, 23, 0.85), transparent);
@@ -308,6 +330,11 @@ export class DetalleObraComponent implements OnInit {
 
   mediaActual(): ObraMultimediaResponse | undefined {
     return this.multimedia().find((m) => m.tipo === this.activeTab());
+  }
+
+  /** Si la imagen no carga, se oculta y se ve el degradado de respaldo. */
+  ocultarImagen(event: Event): void {
+    (event.target as HTMLImageElement).style.display = 'none';
   }
 
   cargarObra(id: number): void {

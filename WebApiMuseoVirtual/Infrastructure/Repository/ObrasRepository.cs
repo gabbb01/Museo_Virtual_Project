@@ -25,6 +25,7 @@ public class ObrasRepository : IObrasRepository
             .Include(o => o.IdMonedaNavigation)
             .Include(o => o.ObraArtista)
                 .ThenInclude(oa => oa.IdArtistaNavigation)
+            .Include(o => o.ObraMultimedia)
             .AsQueryable();
 
         if (activa.HasValue)
@@ -43,6 +44,7 @@ public class ObrasRepository : IObrasRepository
             .Include(o => o.IdMonedaNavigation)
             .Include(o => o.ObraArtista)
                 .ThenInclude(oa => oa.IdArtistaNavigation)
+            .Include(o => o.ObraMultimedia)
             .FirstOrDefaultAsync(o => o.IdObra == id);
     }
 
@@ -72,6 +74,57 @@ public class ObrasRepository : IObrasRepository
     public async Task<IEnumerable<VwCatalogoObra>> GetCatalogoAsync()
     {
         return await _context.VwCatalogoObras.ToListAsync();
+    }
+
+    /// <summary>
+    /// Devuelve la URL de la imagen principal de cada obra (si no hay principal, la primera imagen registrada).
+    /// </summary>
+    public async Task<Dictionary<int, string>> GetImagenesPrincipalesAsync()
+    {
+        var imagenes = await _context.ObraMultimedia
+            .Where(m => m.Tipo == "imagen")
+            .OrderByDescending(m => m.EsPrincipal)
+            .ThenBy(m => m.IdMultimedia)
+            .Select(m => new { m.IdObra, m.Url })
+            .ToListAsync();
+
+        return imagenes
+            .GroupBy(m => m.IdObra)
+            .ToDictionary(g => g.Key, g => g.First().Url);
+    }
+
+    /// <summary>
+    /// Crea o actualiza la imagen principal de una obra en dbo.obra_multimedia.
+    /// </summary>
+    public async Task UpsertImagenPrincipalAsync(int idObra, string? url)
+    {
+        var cleanUrl = url?.Trim();
+        if (string.IsNullOrEmpty(cleanUrl)) return;
+
+        var principal = await _context.ObraMultimedia
+            .Where(m => m.IdObra == idObra && m.Tipo == "imagen")
+            .OrderByDescending(m => m.EsPrincipal)
+            .ThenBy(m => m.IdMultimedia)
+            .FirstOrDefaultAsync();
+
+        if (principal != null)
+        {
+            principal.Url = cleanUrl;
+            principal.EsPrincipal = true;
+        }
+        else
+        {
+            _context.ObraMultimedia.Add(new ObraMultimedium
+            {
+                IdObra = idObra,
+                Tipo = "imagen",
+                Url = cleanUrl,
+                Descripcion = "Imagen principal de la obra",
+                EsPrincipal = true
+            });
+        }
+
+        await _context.SaveChangesAsync();
     }
 
     public async Task<IEnumerable<ObraMultimedium>> GetMultimediaAsync(int idObra)

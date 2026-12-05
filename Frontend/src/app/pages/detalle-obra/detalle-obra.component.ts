@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
@@ -28,20 +28,22 @@ import {
         <div class="detail-grid">
           <div class="card viewer-card">
             <div [class]="'viewer-stage art-gradient-' + (obra()!.idObra % 6)">
-              @if (mediaActual(); as media) {
-                @if (media.tipo === 'imagen') {
-                  <img
-                    class="viewer-img"
-                    [src]="media.url"
-                    [alt]="obra()!.titulo"
-                    referrerpolicy="no-referrer"
-                    (error)="ocultarImagen($event)"
-                  />
-                }
+              @if (imagenPrincipal(); as img) {
+                <img
+                  class="viewer-img"
+                  [src]="img.url"
+                  [alt]="obra()!.titulo"
+                  referrerpolicy="no-referrer"
+                  (error)="ocultarImagen($event)"
+                />
               }
               <div class="viewer-badge">
                 <span class="pill-badge accent">{{ tabLabel() }}</span>
-                @if (mediaActual()) {
+                @if (activeTab() === 'audio' && audioObra()) {
+                  <p style="margin: 8px 0 0; font-size: 12px; color: #e2e8f0;">
+                    {{ audioObra()!.descripcion || 'Audioguía histórica de la obra' }}
+                  </p>
+                } @else if (mediaActual()) {
                   <p style="margin: 8px 0 0; font-size: 12px; color: #e2e8f0;">
                     {{ mediaActual()!.descripcion || mediaActual()!.url }}
                   </p>
@@ -52,14 +54,48 @@ import {
                 }
               </div>
             </div>
+
+            @if (activeTab() === 'audio') {
+              <div class="audio-panel">
+                @if (audioObra(); as audio) {
+                  <p class="audio-title">🎧 {{ audio.descripcion || 'Historia de "' + obra()!.titulo + '"' }}</p>
+                  <audio controls autoplay [src]="audio.url" class="audio-player">
+                    Tu navegador no soporta la reproducción de audio.
+                  </audio>
+                } @else {
+                  <p style="margin: 0; font-size: 13px; color: var(--text-secondary);">
+                    Esta obra aún no tiene una audioguía registrada.
+                  </p>
+                }
+              </div>
+            }
+
             <div class="viewer-tabs">
-              <button type="button" class="btn" [class.btn-primary]="activeTab() === 'imagen'" [class.btn-outline]="activeTab() !== 'imagen'" (click)="activeTab.set('imagen')">
+              <button
+                type="button"
+                class="btn"
+                [class.btn-primary]="activeTab() === 'imagen'"
+                [class.btn-outline]="activeTab() !== 'imagen'"
+                (click)="activeTab.set('imagen')"
+              >
                 Imagen
               </button>
-              <button type="button" class="btn" [class.btn-primary]="activeTab() === 'video'" [class.btn-outline]="activeTab() !== 'video'" (click)="activeTab.set('video')">
-                Video
+              <button
+                type="button"
+                class="btn"
+                [class.btn-primary]="activeTab() === 'audio'"
+                [class.btn-outline]="activeTab() !== 'audio'"
+                (click)="activeTab.set('audio')"
+              >
+                {{ activeTab() === 'audio' ? 'Reproduciendo' : 'Reproducir' }}
               </button>
-              <button type="button" class="btn" [class.btn-primary]="activeTab() === 'modelo_3d'" [class.btn-outline]="activeTab() !== 'modelo_3d'" (click)="activeTab.set('modelo_3d')">
+              <button
+                type="button"
+                class="btn"
+                [class.btn-primary]="activeTab() === 'modelo_3d'"
+                [class.btn-outline]="activeTab() !== 'modelo_3d'"
+                (click)="activeTab.set('modelo_3d')"
+              >
                 Modelo 3D
               </button>
             </div>
@@ -206,6 +242,23 @@ import {
       padding: 18px;
       background: linear-gradient(to top, rgba(11, 15, 23, 0.85), transparent);
     }
+    .audio-panel {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-color);
+    }
+    .audio-title {
+      margin: 0 0 8px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+    }
+    .audio-player {
+      width: 100%;
+      height: 36px;
+    }
     .viewer-tabs {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -305,10 +358,18 @@ export class DetalleObraComponent implements OnInit {
   readonly multimedia = signal<ObraMultimediaResponse[]>([]);
   readonly valoraciones = signal<ValoracionResponse[]>([]);
   readonly esFavorito = signal(false);
-  readonly activeTab = signal<'imagen' | 'video' | 'modelo_3d'>('imagen');
+  readonly activeTab = signal<'imagen' | 'audio' | 'modelo_3d'>('imagen');
   readonly feedback = signal('');
   readonly errorMsg = signal('');
   readonly savingReview = signal(false);
+
+  readonly imagenPrincipal = computed(() =>
+    this.multimedia().find((m) => m.tipo === 'imagen')
+  );
+
+  readonly audioObra = computed(() =>
+    this.multimedia().find((m) => m.tipo === 'audio')
+  );
 
   puntuacion = 5;
   comentario = '';
@@ -316,13 +377,14 @@ export class DetalleObraComponent implements OnInit {
   ngOnInit(): void {
     this.route.paramMap.subscribe((params) => {
       const id = Number(params.get('id')) || 1;
+      this.activeTab.set('imagen');
       this.cargarObra(id);
     });
   }
 
   tabLabel(): string {
     switch (this.activeTab()) {
-      case 'video': return 'Video';
+      case 'audio': return 'Audioguía';
       case 'modelo_3d': return 'Modelo 3D';
       default: return 'Imagen';
     }
@@ -332,7 +394,6 @@ export class DetalleObraComponent implements OnInit {
     return this.multimedia().find((m) => m.tipo === this.activeTab());
   }
 
-  /** Si la imagen no carga, se oculta y se ve el degradado de respaldo. */
   ocultarImagen(event: Event): void {
     (event.target as HTMLImageElement).style.display = 'none';
   }

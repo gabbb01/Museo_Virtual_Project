@@ -10,6 +10,44 @@ namespace WebApiMuseoVirtual.Controllers;
 [Route("api/[controller]")]
 public class ObrasController : ControllerBase
 {
+    /// <summary>Subir archivo multimedia (audio .mp3 o modelo 3D .glb) al servidor.</summary>
+    [Authorize(Roles = "Administrador,Curador Jefe,Curador Asociado")]
+    [HttpPost("{id}/multimedia/upload")]
+    public async Task<IActionResult> UploadMultimedia(
+        int id,
+        [FromForm] string tipo,
+        [FromForm] string? descripcion,
+        IFormFile archivo)
+    {
+        if (archivo == null || archivo.Length == 0)
+            return BadRequest(new { message = "Selecciona un archivo válido." });
+
+        var tipoNorm = tipo?.Trim().ToLower() ?? "audio";
+        var subcarpeta = tipoNorm == "modelo_3d" ? "models" : (tipoNorm == "audio" ? "audios" : "images/obras");
+
+        // Apunta a Frontend/public/<subcarpeta> (ajusta la ruta relativa si tu API corre desde bin/Debug)
+        var rutaPublicaFrontend = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "..", "Frontend", "public", subcarpeta));
+        Directory.CreateDirectory(rutaPublicaFrontend);
+
+        var nombreLimpio = Path.GetFileName(archivo.FileName).Replace(" ", "-").ToLower();
+        var rutaCompleta = Path.Combine(rutaPublicaFrontend, nombreLimpio);
+
+        using (var stream = new FileStream(rutaCompleta, FileMode.Create))
+        {
+            await archivo.CopyToAsync(stream);
+        }
+
+        var urlRelativa = $"/{subcarpeta}/{nombreLimpio}";
+        var media = await _appService.AddOrUpdateMultimediaAsync(id, new GuardarMultimediaRequest
+        {
+            Tipo = tipoNorm,
+            Url = urlRelativa,
+            Descripcion = descripcion,
+            EsPrincipal = tipoNorm == "imagen"
+        });
+
+        return Ok(media);
+    }
     private readonly IObrasAppService _appService;
 
     public ObrasController(IObrasAppService appService)
@@ -65,7 +103,21 @@ public class ObrasController : ControllerBase
         var media = await _appService.GetMultimediaAsync(id);
         return Ok(media);
     }
-
+    /// <summary>Agregar o actualizar recurso multimedia (audio, modelo 3D, imagen) de una obra.</summary>
+    [Authorize(Roles = "Administrador,Curador Jefe,Curador Asociado")]
+    [HttpPost("{id}/multimedia")]
+    public async Task<IActionResult> SaveMultimedia(int id, [FromBody] GuardarMultimediaRequest request)
+    {
+        try
+        {
+            var media = await _appService.AddOrUpdateMultimediaAsync(id, request);
+            return Ok(media);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+    }
     /// <summary>Obtener valoraciones de una obra.</summary>
     [AllowAnonymous]
     [HttpGet("{id}/valoraciones")]

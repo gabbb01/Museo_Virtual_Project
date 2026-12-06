@@ -195,6 +195,7 @@ export interface ExposicionResponse {
   estado: string;
   curador?: string | null;
   totalObrasExhibidas: number;
+  imagenUrl?: string | null;
 }
 
 export interface CrearExposicionRequest {

@@ -1,9 +1,10 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { MuseoApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
+import { ToastService } from '../../core/services/toast.service';
 import {
   CatalogoObraResponse,
   CategoriaObra,
@@ -55,13 +56,32 @@ import {
           <option value="sale">En venta</option>
           <option value="exhibition">En exhibición</option>
         </select>
+        <button
+          type="button"
+          class="btn btn-outline fav-filter"
+          [class.active]="filtroFavoritos()"
+          [attr.aria-pressed]="filtroFavoritos()"
+          (click)="toggleFiltroFavoritos()"
+          title="Mostrar solo las obras que marcaste como favoritas"
+        >
+          {{ filtroFavoritos() ? '★' : '☆' }} Mis favoritos
+          @if (auth.isAuthenticated() && favoritos().size > 0) {
+            <span class="fav-count">{{ favoritos().size }}</span>
+          }
+        </button>
       </div>
 
       @if (loading()) {
         <p style="color: var(--text-secondary);">Cargando catálogo de obras...</p>
       } @else if (obrasFiltradas().length === 0) {
         <div class="card">
-          <p style="margin: 0; color: var(--text-secondary);">No se encontraron obras con los filtros seleccionados.</p>
+          <p style="margin: 0; color: var(--text-secondary);">
+            @if (filtroFavoritos()) {
+              No tienes obras favoritas con los filtros seleccionados. Pulsa «Favorito» en una obra para guardarla aquí.
+            } @else {
+              No se encontraron obras con los filtros seleccionados.
+            }
+          </p>
         </div>
       } @else {
         <div class="grid-4">
@@ -108,10 +128,34 @@ import {
   styles: [`
     .filter-bar {
       display: grid;
-      grid-template-columns: 1.4fr 1fr 1fr 1fr 0.9fr;
+      grid-template-columns: 1.4fr 1fr 1fr 1fr 0.9fr auto;
       gap: 12px;
       padding: 14px;
       margin-bottom: 22px;
+    }
+    .fav-filter {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .fav-filter.active {
+      border-color: var(--accent);
+      background: var(--accent);
+      color: var(--accent-text);
+    }
+    .fav-count {
+      min-width: 20px;
+      height: 20px;
+      padding: 0 6px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+      background: rgba(127, 127, 127, 0.25);
     }
     .art-card {
       padding: 12px;
@@ -185,7 +229,8 @@ import {
 })
 export class CatalogoComponent implements OnInit {
   private readonly api = inject(MuseoApiService);
-  private readonly auth = inject(AuthService);
+  readonly auth = inject(AuthService);
+  private readonly toast = inject(ToastService);
 
   readonly loading = signal(true);
   readonly obras = signal<CatalogoObraResponse[]>([]);
@@ -199,6 +244,7 @@ export class CatalogoComponent implements OnInit {
   readonly filtroTecnica = signal('');
   readonly filtroMovimiento = signal('');
   readonly filtroVenta = signal('all');
+  readonly filtroFavoritos = signal(false);
 
   readonly obrasFiltradas = computed(() => {
     const q = this.filtroTexto().trim().toLowerCase();
@@ -206,6 +252,8 @@ export class CatalogoComponent implements OnInit {
     const tec = this.filtroTecnica();
     const mov = this.filtroMovimiento();
     const venta = this.filtroVenta();
+    const soloFavoritos = this.filtroFavoritos();
+    const favoritos = this.favoritos();
 
     return this.obras().filter((o) => {
       if (q && !o.titulo.toLowerCase().includes(q) && !(o.artista ?? '').toLowerCase().includes(q)) {
@@ -216,6 +264,7 @@ export class CatalogoComponent implements OnInit {
       if (mov && o.movimiento !== mov) return false;
       if (venta === 'sale' && !o.enVenta) return false;
       if (venta === 'exhibition' && o.enVenta) return false;
+      if (soloFavoritos && !favoritos.has(o.idObra)) return false;
       return true;
     });
   });
@@ -232,11 +281,32 @@ export class CatalogoComponent implements OnInit {
     this.api.getTecnicas().subscribe({ next: (d) => this.tecnicas.set(d) });
     this.api.getMovimientos().subscribe({ next: (d) => this.movimientos.set(d) });
 
-    if (this.auth.isAuthenticated()) {
-      this.api.getFavoritos().subscribe({
-        next: (ids) => this.favoritos.set(new Set(ids))
-      });
+  }
+
+  /**
+   * Carga los favoritos de la cuenta con sesión iniciada. Si se cierra sesión o se cambia
+   * de cuenta, se limpian para que no se vean los de la cuenta anterior.
+   */
+  private readonly _sincronizarFavoritos = effect(() => {
+    const conSesion = this.auth.isAuthenticated();
+    untracked(() => {
+      if (conSesion) {
+        this.api.getFavoritos().subscribe({
+          next: (ids) => this.favoritos.set(new Set(ids))
+        });
+      } else {
+        this.favoritos.set(new Set());
+        this.filtroFavoritos.set(false);
+      }
+    });
+  });
+
+  toggleFiltroFavoritos(): void {
+    if (!this.auth.isAuthenticated()) {
+      this.toast.requireLogin('Debes iniciar sesión para ver tus obras favoritas.');
+      return;
     }
+    this.filtroFavoritos.update((v) => !v);
   }
 
   /** Si la imagen no carga, se oculta y se ve el degradado de respaldo. */
@@ -246,7 +316,7 @@ export class CatalogoComponent implements OnInit {
 
   toggleFavorito(idObra: number): void {
     if (!this.auth.isAuthenticated()) {
-      alert('Inicia sesión en Acceso para guardar obras en favoritos.');
+      this.toast.requireLogin('Debes iniciar sesión para guardar obras en favoritos.');
       return;
     }
     this.api.toggleFavorito(idObra).subscribe({

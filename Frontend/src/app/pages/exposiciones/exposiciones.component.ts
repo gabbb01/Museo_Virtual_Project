@@ -43,7 +43,16 @@ import {
         @if (seleccionada(); as expo) {
           <div class="grid-2" style="align-items: start;">
             <div class="card">
-              <div class="expo-banner art-gradient-4"></div>
+              <div class="expo-banner art-gradient-4">
+                @if (expo.imagenUrl) {
+                  <img
+                    [src]="expo.imagenUrl"
+                    [alt]="expo.titulo"
+                    referrerpolicy="no-referrer"
+                    (error)="ocultarImagen($event)"
+                  />
+                }
+              </div>
               <div class="expo-info-head">
                 <div>
                   <h2 class="card-title" style="margin-bottom: 4px;">{{ expo.titulo }}</h2>
@@ -133,6 +142,13 @@ import {
       height: 230px;
       border-radius: 10px;
       margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .expo-banner img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
     }
     .expo-info-head {
       display: flex;
@@ -216,6 +232,11 @@ export class ExposicionesComponent implements OnInit {
       },
       error: () => this.loading.set(false)
     });
+  }
+
+  /** Si la imagen no carga, se oculta y se ve el degradado de respaldo. */
+  ocultarImagen(event: Event): void {
+    (event.target as HTMLImageElement).style.display = 'none';
   }
 
   seleccionarExpo(expo: ExposicionResponse): void {

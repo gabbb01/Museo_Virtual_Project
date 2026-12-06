@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WebApiMuseoVirtual.Features.Obras.Dtos;
@@ -10,9 +11,11 @@ namespace WebApiMuseoVirtual.Controllers;
 [Route("api/[controller]")]
 public class ObrasController : ControllerBase
 {
-    /// <summary>Subir archivo multimedia (audio .mp3 o modelo 3D .glb) al servidor.</summary>
+    /// <summary>Subir archivo multimedia (audio, modelo 3D o imagen) al servidor.</summary>
     [Authorize(Roles = "Administrador,Curador Jefe,Curador Asociado")]
     [HttpPost("{id}/multimedia/upload")]
+    [DisableRequestSizeLimit] // Kestrel limita el cuerpo a ~30 MB por defecto; un .glb suele pesar más
+    [RequestFormLimits(MultipartBodyLengthLimit = long.MaxValue)]
     public async Task<IActionResult> UploadMultimedia(
         int id,
         [FromForm] string tipo,
@@ -22,37 +25,75 @@ public class ObrasController : ControllerBase
         if (archivo == null || archivo.Length == 0)
             return BadRequest(new { message = "Selecciona un archivo válido." });
 
-        var tipoNorm = tipo?.Trim().ToLower() ?? "audio";
-        var subcarpeta = tipoNorm == "modelo_3d" ? "models" : (tipoNorm == "audio" ? "audios" : "images/obras");
+        var tipoNorm = tipo?.Trim().ToLowerInvariant() ?? "audio";
 
-        // Apunta a Frontend/public/<subcarpeta> (ajusta la ruta relativa si tu API corre desde bin/Debug)
-        var rutaPublicaFrontend = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "..", "Frontend", "public", subcarpeta));
-        Directory.CreateDirectory(rutaPublicaFrontend);
-
-        var nombreLimpio = Path.GetFileName(archivo.FileName).Replace(" ", "-").ToLower();
-        var rutaCompleta = Path.Combine(rutaPublicaFrontend, nombreLimpio);
-
-        using (var stream = new FileStream(rutaCompleta, FileMode.Create))
+        var extensionesPermitidas = tipoNorm switch
         {
-            await archivo.CopyToAsync(stream);
+            "modelo_3d" => new[] { ".glb", ".gltf" },
+            "audio" => new[] { ".mp3", ".wav", ".ogg", ".m4a" },
+            "imagen" => new[] { ".jpg", ".jpeg", ".png", ".webp", ".gif" },
+            _ => null
+        };
+
+        if (extensionesPermitidas == null)
+            return BadRequest(new { message = "Tipo no válido para subir archivos. Usa: audio, modelo_3d o imagen." });
+
+        var extension = Path.GetExtension(archivo.FileName).ToLowerInvariant();
+        if (!extensionesPermitidas.Contains(extension))
+            return BadRequest(new
+            {
+                message = $"El archivo \"{extension}\" no es válido para el tipo {tipoNorm}. Permitidos: {string.Join(", ", extensionesPermitidas)}."
+            });
+
+        var subcarpeta = tipoNorm == "modelo_3d" ? "models" : (tipoNorm == "audio" ? "audios" : "images");
+
+        try
+        {
+            // Los archivos se guardan en la propia API y se sirven desde /uploads (ver Program.cs)
+            var carpetaDestino = Path.Combine(_env.ContentRootPath, "uploads", subcarpeta);
+            Directory.CreateDirectory(carpetaDestino);
+
+            // Nombre seguro y sin choques entre obras: obra<id>-<nombre-limpio>.<ext>
+            var nombreBase = Regex.Replace(
+                Path.GetFileNameWithoutExtension(archivo.FileName).ToLowerInvariant(), "[^a-z0-9_-]+", "-").Trim('-');
+            if (string.IsNullOrEmpty(nombreBase)) nombreBase = "archivo";
+            var nombreFinal = $"obra{id}-{nombreBase}{extension}";
+            var rutaCompleta = Path.Combine(carpetaDestino, nombreFinal);
+
+            await using (var stream = new FileStream(rutaCompleta, FileMode.Create))
+            {
+                await archivo.CopyToAsync(stream);
+            }
+
+            var urlRelativa = $"/uploads/{subcarpeta}/{nombreFinal}";
+            var media = await _appService.AddOrUpdateMultimediaAsync(id, new GuardarMultimediaRequest
+            {
+                Tipo = tipoNorm,
+                Url = urlRelativa,
+                Descripcion = descripcion,
+                EsPrincipal = tipoNorm == "imagen"
+            });
+
+            return Ok(media);
         }
-
-        var urlRelativa = $"/{subcarpeta}/{nombreLimpio}";
-        var media = await _appService.AddOrUpdateMultimediaAsync(id, new GuardarMultimediaRequest
+        catch (ArgumentException ex)
         {
-            Tipo = tipoNorm,
-            Url = urlRelativa,
-            Descripcion = descripcion,
-            EsPrincipal = tipoNorm == "imagen"
-        });
-
-        return Ok(media);
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            // Devuelve el motivo real en JSON para que el frontend lo muestre
+            return StatusCode(500, new { message = $"No se pudo guardar el archivo: {ex.GetBaseException().Message}" });
+        }
     }
-    private readonly IObrasAppService _appService;
 
-    public ObrasController(IObrasAppService appService)
+    private readonly IObrasAppService _appService;
+    private readonly IWebHostEnvironment _env;
+
+    public ObrasController(IObrasAppService appService, IWebHostEnvironment env)
     {
         _appService = appService;
+        _env = env;
     }
 
     /// <summary>Listar obras. Filtrar por activa=true|false.</summary>

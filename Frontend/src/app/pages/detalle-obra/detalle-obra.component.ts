@@ -1,10 +1,12 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { MuseoApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { CartService } from '../../core/services/cart.service';
+import { AmbientAudioService } from '../../core/services/ambient-audio.service';
+import { ToastService } from '../../core/services/toast.service';
 import {
   ObraMultimediaResponse,
   ObraResponse,
@@ -15,6 +17,7 @@ import {
   selector: 'app-detalle-obra',
   standalone: true,
   imports: [FormsModule, RouterLink, DecimalPipe],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA], // permite usar la etiqueta <model-viewer>
   template: `
     <div class="page-container">
       @if (loading()) {
@@ -28,7 +31,19 @@ import {
         <div class="detail-grid">
           <div class="card viewer-card">
             <div [class]="'viewer-stage art-gradient-' + (obra()!.idObra % 6)">
-              @if (imagenPrincipal(); as img) {
+              @if (activeTab() === 'modelo_3d' && modeloObra()) {
+                <model-viewer
+                  class="viewer-3d"
+                  [attr.src]="modeloObra()!.url"
+                  [attr.alt]="'Modelo 3D de ' + obra()!.titulo"
+                  camera-controls
+                  auto-rotate
+                  shadow-intensity="1"
+                  touch-action="pan-y"
+                  (load)="estado3d.set('listo')"
+                  (error)="estado3d.set('error')"
+                ></model-viewer>
+              } @else if (imagenPrincipal(); as img) {
                 <img
                   class="viewer-img"
                   [src]="img.url"
@@ -52,6 +67,17 @@ import {
                     Vista {{ tabLabel() }} de "{{ obra()!.titulo }}"
                   </p>
                 }
+                @if (activeTab() === 'modelo_3d' && modeloObra()) {
+                  @if (estado3d() === 'error') {
+                    <p style="margin: 6px 0 0; font-size: 12px; color: #fca5a5;">
+                      No se pudo cargar el modelo. Revisa la ruta del archivo o su compresión (abre la consola con F12).
+                    </p>
+                  } @else if (estado3d() === 'cargando') {
+                    <p style="margin: 6px 0 0; font-size: 12px; color: #cbd5e1;">Cargando modelo 3D...</p>
+                  } @else {
+                    <p style="margin: 6px 0 0; font-size: 12px; color: #cbd5e1;">Arrastra para girar · rueda para acercar</p>
+                  }
+                }
               </div>
             </div>
 
@@ -59,7 +85,15 @@ import {
               <div class="audio-panel">
                 @if (audioObra(); as audio) {
                   <p class="audio-title">🎧 {{ audio.descripcion || 'Historia de "' + obra()!.titulo + '"' }}</p>
-                  <audio controls autoplay [src]="audio.url" class="audio-player">
+                  <audio
+                    controls
+                    autoplay
+                    [src]="audio.url"
+                    class="audio-player"
+                    (play)="guiaIniciada()"
+                    (pause)="guiaDetenida()"
+                    (ended)="guiaDetenida()"
+                  >
                     Tu navegador no soporta la reproducción de audio.
                   </audio>
                 } @else {
@@ -235,9 +269,18 @@ import {
       object-fit: contain;
       background: #0b0f17;
     }
+    .viewer-3d {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 40%, #1b2435, #0b0f17);
+      --poster-color: transparent;
+    }
     .viewer-badge {
       position: relative;
       z-index: 1;
+      pointer-events: none; /* deja girar el modelo 3D por debajo del texto */
       width: 100%;
       padding: 18px;
       background: linear-gradient(to top, rgba(11, 15, 23, 0.85), transparent);
@@ -352,6 +395,27 @@ export class DetalleObraComponent implements OnInit {
   private readonly api = inject(MuseoApiService);
   private readonly auth = inject(AuthService);
   private readonly cart = inject(CartService);
+  private readonly ambientAudio = inject(AmbientAudioService);
+  private readonly toast = inject(ToastService);
+
+  // Si se sale de la pestaña de audio o de la página mientras suena la audioguía,
+  // el audio ambiental continúa.
+  private readonly _alCambiarPestana = effect(() => {
+    if (this.activeTab() !== 'audio') {
+      untracked(() => void this.ambientAudio.resumeAfterGuide());
+    }
+  });
+  private readonly _alSalir = inject(DestroyRef).onDestroy(() => void this.ambientAudio.resumeAfterGuide());
+
+  /** La audioguía empezó a sonar: se pausa el audio ambiental general. */
+  guiaIniciada(): void {
+    this.ambientAudio.suspendForGuide();
+  }
+
+  /** La audioguía se pausó o terminó: el audio ambiental continúa. */
+  guiaDetenida(): void {
+    void this.ambientAudio.resumeAfterGuide();
+  }
 
   readonly loading = signal(true);
   readonly obra = signal<ObraResponse | null>(null);
@@ -369,6 +433,12 @@ export class DetalleObraComponent implements OnInit {
 
   readonly audioObra = computed(() =>
     this.multimedia().find((m) => m.tipo === 'audio')
+  );
+
+  readonly estado3d = signal<'cargando' | 'listo' | 'error'>('cargando');
+
+  readonly modeloObra = computed(() =>
+    this.multimedia().find((m) => m.tipo === 'modelo_3d')
   );
 
   puntuacion = 5;
@@ -420,6 +490,10 @@ export class DetalleObraComponent implements OnInit {
   agregarAlCarrito(): void {
     const o = this.obra();
     if (!o || !o.enVenta || !o.precio) return;
+    if (!this.auth.isAuthenticated()) {
+      this.toast.requireLogin('Debes iniciar sesión antes de agregar obras al carrito.');
+      return;
+    }
     this.cart.addItem({
       idObra: o.idObra,
       titulo: o.titulo,
@@ -427,14 +501,16 @@ export class DetalleObraComponent implements OnInit {
       precio: o.precio,
       moneda: o.moneda || 'HNL'
     });
-    this.feedback.set(`"${o.titulo}" se agregó al carrito.`);
+    this.toast.success(`"${o.titulo}" se agregó a tu carrito.`, {
+      action: { label: 'Ver carrito', route: '/carrito' }
+    });
   }
 
   toggleFavorito(): void {
     const o = this.obra();
     if (!o) return;
     if (!this.auth.isAuthenticated()) {
-      alert('Inicia sesión en Acceso para marcar obras favoritas.');
+      this.toast.requireLogin('Debes iniciar sesión para marcar obras como favoritas.');
       return;
     }
     this.api.toggleFavorito(o.idObra).subscribe({
@@ -446,7 +522,7 @@ export class DetalleObraComponent implements OnInit {
     const o = this.obra();
     if (!o) return;
     if (!this.auth.isAuthenticated()) {
-      alert('Inicia sesión en Acceso para publicar una valoración.');
+      this.toast.requireLogin('Debes iniciar sesión para publicar una valoración.');
       return;
     }
     this.savingReview.set(true);

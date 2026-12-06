@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.FileProviders;
 using Microsoft.IdentityModel.Tokens;
 using WebApiMuseoVirtual.Features.Autenticacion.AppServices;
 using WebApiMuseoVirtual.Features.Autenticacion.DomainServices;
@@ -123,6 +125,21 @@ app.UseSwaggerUI(options =>
 app.UseCors("AllowAngular");
 
 app.UseHttpsRedirection();
+
+// Archivos subidos desde el panel de administración (imagen, audioguía, modelo 3D).
+// Se guardan en WebApiMuseoVirtual/uploads y se sirven en /uploads/...
+// Va después de UseCors para que el visor 3D pueda leer los .glb desde el frontend.
+var uploadsPath = Path.Combine(app.Environment.ContentRootPath, "uploads");
+Directory.CreateDirectory(uploadsPath);
+var tiposDeArchivo = new FileExtensionContentTypeProvider();
+tiposDeArchivo.Mappings[".glb"] = "model/gltf-binary";
+tiposDeArchivo.Mappings[".gltf"] = "model/gltf+json";
+app.UseStaticFiles(new StaticFileOptions
+{
+    FileProvider = new PhysicalFileProvider(uploadsPath),
+    RequestPath = "/uploads",
+    ContentTypeProvider = tiposDeArchivo
+});
 
 
 

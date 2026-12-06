@@ -5,6 +5,8 @@ import { Injectable, signal } from '@angular/core';
 })
 export class AmbientAudioService {
   private audio: HTMLAudioElement;
+  /** true si el ambiente se pausó porque empezó una audioguía (y debe continuar al terminar). */
+  private pausedByGuide = false;
   readonly isPlaying = signal(false);
   readonly volume = signal(0.35); // Volumen ambiental suave (35%)
 
@@ -18,6 +20,9 @@ export class AmbientAudioService {
   }
 
   async toggle(): Promise<void> {
+    // Si la persona usa el botón, ella toma el control: ya no se reanuda solo al terminar la audioguía.
+    this.pausedByGuide = false;
+
     if (this.audio.paused) {
       try {
         await this.audio.play();
@@ -27,6 +32,27 @@ export class AmbientAudioService {
       }
     } else {
       this.audio.pause();
+    }
+  }
+
+  /** Pausa el ambiente mientras suena una audioguía (solo si estaba sonando). */
+  suspendForGuide(): void {
+    if (!this.audio.paused) {
+      this.pausedByGuide = true;
+      this.audio.pause();
+    }
+  }
+
+  /** Continúa el ambiente al terminar la audioguía (solo si lo pausó la audioguía). */
+  async resumeAfterGuide(): Promise<void> {
+    if (!this.pausedByGuide) return;
+    this.pausedByGuide = false;
+    if (this.audio.paused) {
+      try {
+        await this.audio.play();
+      } catch {
+        this.isPlaying.set(false);
+      }
     }
   }
 

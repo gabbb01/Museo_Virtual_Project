@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, AfterViewInit, ViewChild, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
@@ -11,6 +11,7 @@ import {
   Moneda,
   OrdenCompraResponse
 } from '../../core/models/api.models';
+
 
 @Component({
   selector: 'app-carrito',
@@ -238,6 +239,11 @@ import {
       display: flex;
       flex-direction: column;
       gap: 14px;
+      <div
+      #paypalBtnContainer
+      [style.display]="(cart.items().length > 0 && auth.isAuthenticated()) ? 'block' : 'none'"
+      style="margin-top: 12px;"
+      ></div>
     }
   `]
 })
@@ -257,7 +263,54 @@ export class CarritoComponent implements OnInit {
   idMetodoPago = 1;
   idMoneda = 1;
   direccionEnvio = '';
+  
+  @ViewChild('paypalBtnContainer') paypalBtnContainer?: ElementRef<HTMLDivElement>;
+private paypalRendered = false;
 
+ngAfterViewInit(): void {
+  this.renderPaypalButtons();
+}
+
+private renderPaypalButtons(): void {
+  const paypal = (window as any).paypal;
+  const container = this.paypalBtnContainer?.nativeElement;
+  if (!paypal || !container || this.paypalRendered) return;
+
+  this.paypalRendered = true;
+
+  paypal.Buttons({
+    createOrder: (_data: unknown, actions: any) => {
+      // Conversión de referencia HNL -> USD para pruebas en Sandbox
+      const totalHnl = this.cart.total();
+      const montoUsd = Math.max(1, Math.round((totalHnl / 25) * 100) / 100).toFixed(2);
+
+      return actions.order.create({
+        purchase_units: [
+          {
+            description: 'Orden Lucem Museum',
+            amount: {
+              currency_code: 'USD',
+              value: montoUsd
+            }
+          }
+        ]
+      });
+    },
+    onApprove: (_data: unknown, actions: any) => {
+      return actions.order.capture().then((details: any) => {
+        // Pago aprobado en PayPal Sandbox -> registramos la orden pagada en tu API .NET
+        this.pagoMensaje.set(
+          `Pago PayPal aprobado (${details.id}). Registrando orden en el museo...`
+        );
+        this.procesarOrden(true);
+      });
+    },
+    onError: (err: unknown) => {
+      console.error('Error PayPal:', err);
+      this.errorMsg.set('Ocurrió un error al procesar el pago con PayPal.');
+    }
+  }).render(container);
+}
   ngOnInit(): void {
     this.api.getMetodosPago().subscribe({
       next: (m) => {
@@ -312,7 +365,7 @@ export class CarritoComponent implements OnInit {
       }
     });
   }
-
+  
   pagarSaldo(orden: HistorialOrdenResponse): void {
     this.saving.set(true);
     this.errorMsg.set('');

@@ -1,22 +1,50 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, computed, effect, inject, signal, untracked } from '@angular/core';
 import { CartItem } from '../models/api.models';
+import { AuthService } from './auth.service';
 
-const CART_KEY = 'lucem_cart_items';
+/** Todos los carritos guardados en el navegador, uno por cuenta (más uno para visitantes sin sesión). */
+const CARTS_KEY = 'lucem_carts';
+/** Clave del carrito antiguo (compartido entre cuentas). Se elimina. */
+const LEGACY_CART_KEY = 'lucem_cart_items';
+const GUEST = 'guest';
+
+type CartsMap = Record<string, CartItem[]>;
 
 @Injectable({ providedIn: 'root' })
 export class CartService {
-  private readonly _items = signal<CartItem[]>(this.loadCart());
+  private readonly auth = inject(AuthService);
+  private readonly _carts = signal<CartsMap>(this.loadCarts());
 
-  readonly items = this._items.asReadonly();
-  readonly count = computed(() => this._items().reduce((acc, i) => acc + i.cantidad, 0));
+  /** Dueño del carrito: la cuenta con sesión iniciada, o 'guest' si no hay sesión. */
+  private readonly owner = computed(() => {
+    const user = this.auth.currentUser();
+    return this.auth.isAuthenticated() && user ? `user-${user.idPersona}` : GUEST;
+  });
+
+  readonly items = computed<CartItem[]>(() => this._carts()[this.owner()] ?? []);
+  readonly count = computed(() => this.items().reduce((acc, i) => acc + i.cantidad, 0));
   readonly subtotal = computed(() =>
-    this._items().reduce((acc, i) => acc + i.precio * i.cantidad, 0)
+    this.items().reduce((acc, i) => acc + i.precio * i.cantidad, 0)
   );
   readonly impuesto = computed(() => Math.round(this.subtotal() * 0.15 * 100) / 100);
   readonly total = computed(() => this.subtotal() + this.impuesto());
 
+  constructor() {
+    // Al iniciar sesión, lo que un visitante agregó sin cuenta pasa al carrito de esa cuenta.
+    let anterior = this.owner();
+    effect(() => {
+      const actual = this.owner();
+      untracked(() => {
+        if (anterior === GUEST && actual !== GUEST) {
+          this.moverCarritoDeVisitanteA(actual);
+        }
+        anterior = actual;
+      });
+    });
+  }
+
   addItem(item: Omit<CartItem, 'cantidad'>): void {
-    const current = [...this._items()];
+    const current = [...this.items()];
     const existing = current.find((x) => x.idObra === item.idObra);
     if (!existing) {
       current.push({ ...item, cantidad: 1 });
@@ -25,7 +53,7 @@ export class CartService {
   }
 
   removeItem(idObra: number): void {
-    const updated = this._items().filter((x) => x.idObra !== idObra);
+    const updated = this.items().filter((x) => x.idObra !== idObra);
     this.persist(updated);
   }
 
@@ -34,7 +62,7 @@ export class CartService {
       this.removeItem(idObra);
       return;
     }
-    const updated = this._items().map((x) =>
+    const updated = this.items().map((x) =>
       x.idObra === idObra ? { ...x, cantidad } : x
     );
     this.persist(updated);
@@ -45,17 +73,50 @@ export class CartService {
   }
 
   private persist(items: CartItem[]): void {
-    this._items.set(items);
-    localStorage.setItem(CART_KEY, JSON.stringify(items));
+    this.save({ ...this._carts(), [this.owner()]: items });
   }
 
-  private loadCart(): CartItem[] {
+  private save(carts: CartsMap): void {
+    this._carts.set(carts);
     try {
-      const raw = localStorage.getItem(CART_KEY);
-      const parsed = raw ? (JSON.parse(raw) as CartItem[]) : [];
-      return parsed.map((item) => ({ ...item, cantidad: 1 }));
+      localStorage.setItem(CARTS_KEY, JSON.stringify(carts));
     } catch {
-      return [];
+      // Si el navegador no deja guardar, el carrito sigue funcionando en memoria.
+    }
+  }
+
+  private moverCarritoDeVisitanteA(owner: string): void {
+    const carts = { ...this._carts() };
+    const visitante = carts[GUEST] ?? [];
+    if (visitante.length === 0) return;
+
+    const propio = [...(carts[owner] ?? [])];
+    for (const item of visitante) {
+      if (!propio.some((x) => x.idObra === item.idObra)) {
+        propio.push(item);
+      }
+    }
+    carts[owner] = propio;
+    delete carts[GUEST];
+    this.save(carts);
+  }
+
+  private loadCarts(): CartsMap {
+    try {
+      // El carrito antiguo era compartido entre cuentas: se descarta.
+      localStorage.removeItem(LEGACY_CART_KEY);
+
+      const raw = localStorage.getItem(CARTS_KEY);
+      const parsed = raw ? (JSON.parse(raw) as CartsMap) : {};
+      const limpio: CartsMap = {};
+      for (const [owner, items] of Object.entries(parsed)) {
+        if (Array.isArray(items)) {
+          limpio[owner] = items.map((item) => ({ ...item, cantidad: 1 }));
+        }
+      }
+      return limpio;
+    } catch {
+      return {};
     }
   }
 }

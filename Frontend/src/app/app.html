@@ -41,6 +41,27 @@
       >
         {{ theme.isLight() ? '☾' : '☀' }}
       </button>
+      <div class="ambient-audio-pill">
+        <button
+          type="button"
+          class="ambient-audio-btn"
+          (click)="ambientAudio.toggle()"
+          [attr.aria-label]="ambientAudio.isPlaying() ? 'Silenciar audio ambiental' : 'Activar audio ambiental'"
+        >
+          <span class="ambient-audio-dot" [class.active]="ambientAudio.isPlaying()"></span>
+          <span>{{ ambientAudio.isPlaying() ? 'Audio ON' : 'Audio OFF' }}</span>
+        </button>
+
+        <input
+          type="range"
+          class="ambient-volume-slider"
+          min="0"
+          max="1"
+          step="0.05"
+          [value]="ambientAudio.volume()"
+          (input)="onVolumeInput($event)"
+          title="Volumen del sonido ambiental"
+        />
 
       <div class="user-wrap">
         <button

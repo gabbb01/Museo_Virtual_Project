@@ -4,6 +4,7 @@ import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/rou
 import { AuthService } from './core/services/auth.service';
 import { CartService } from './core/services/cart.service';
 import { ThemeService } from './core/services/theme.service';
+import { AmbientAudioService } from './core/services/ambient-audio.service';
 
 @Component({
   selector: 'app-root',
@@ -17,6 +18,11 @@ export class App {
   readonly auth = inject(AuthService);
   readonly cart = inject(CartService);
   readonly theme = inject(ThemeService);
+  readonly ambientAudio = inject(AmbientAudioService);
+  onVolumeInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.ambientAudio.setVolume(Number(input.value));
+    }
 
   /** Menú hamburguesa (panel lateral) abierto o cerrado. */
   readonly menuAbierto = signal(false);

@@ -145,6 +145,65 @@ import {
             </div>
           </div>
 
+          @if (!editandoId()) {
+            <div class="nueva-media">
+              <div class="form-group">
+                <label class="form-label" for="modoMultimedia">¿Qué archivos vas a subir con esta obra?</label>
+                <select
+                  id="modoMultimedia"
+                  class="form-control"
+                  [(ngModel)]="modoMultimedia"
+                  (ngModelChange)="onModoMultimediaCambiado()"
+                  name="modoMultimedia"
+                >
+                  <option value="ninguno">Ninguno por ahora (los agrego después)</option>
+                  <option value="imagen">Solo la imagen de la obra</option>
+                  <option value="imagen_audio">Imagen + audioguía</option>
+                  <option value="todo">Imagen + audioguía + modelo 3D</option>
+                </select>
+              </div>
+
+              @if (pideImagen) {
+                <div class="grid-3" style="margin-top: 12px;">
+                  <div class="form-group">
+                    <label class="form-label">Imagen de la obra *</label>
+                    <input
+                      type="file"
+                      class="form-control"
+                      accept="image/*"
+                      (change)="onArchivoNuevo($event, 'imagen')"
+                    />
+                  </div>
+                  @if (pideAudio) {
+                    <div class="form-group">
+                      <label class="form-label">Audioguía *</label>
+                      <input
+                        type="file"
+                        class="form-control"
+                        accept="audio/*"
+                        (change)="onArchivoNuevo($event, 'audio')"
+                      />
+                    </div>
+                  }
+                  @if (pideModelo) {
+                    <div class="form-group">
+                      <label class="form-label">Modelo 3D (.glb / .gltf) *</label>
+                      <input
+                        type="file"
+                        class="form-control"
+                        accept=".glb,.gltf"
+                        (change)="onArchivoNuevo($event, 'modelo')"
+                      />
+                    </div>
+                  }
+                </div>
+                <p class="selector-hint">
+                  Se suben automáticamente al pulsar <strong>Guardar</strong>, justo después de crear la obra.
+                </p>
+              }
+            </div>
+          }
+
           <div class="grid-2" style="margin-top: 18px; gap: 12px;">
             <button type="submit" class="btn btn-primary" [disabled]="saving()">
               {{ saving() ? 'Guardando...' : 'Guardar' }}
@@ -234,6 +293,13 @@ import {
       color: var(--accent);
       font-weight: 600;
     }
+    .nueva-media {
+      margin-top: 18px;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px dashed var(--border-color);
+      background: var(--bg-subtle);
+    }
     .selector-hint {
       margin: 8px 0 0;
       font-size: 12px;
@@ -314,6 +380,43 @@ export class AdminObrasComponent implements OnInit {
 
   archivoSeleccionado: File | null = null;
 
+  /** Qué archivos se subirán junto con una obra NUEVA. */
+  modoMultimedia: 'ninguno' | 'imagen' | 'imagen_audio' | 'todo' = 'ninguno';
+  archivoImagenNueva: File | null = null;
+  archivoAudioNuevo: File | null = null;
+  archivoModeloNuevo: File | null = null;
+
+  get pideImagen(): boolean {
+    return this.modoMultimedia !== 'ninguno';
+  }
+  get pideAudio(): boolean {
+    return this.modoMultimedia === 'imagen_audio' || this.modoMultimedia === 'todo';
+  }
+  get pideModelo(): boolean {
+    return this.modoMultimedia === 'todo';
+  }
+
+  onModoMultimediaCambiado(): void {
+    // Descarta los archivos que ya no corresponden al modo elegido
+    if (!this.pideImagen) this.archivoImagenNueva = null;
+    if (!this.pideAudio) this.archivoAudioNuevo = null;
+    if (!this.pideModelo) this.archivoModeloNuevo = null;
+  }
+
+  onArchivoNuevo(event: Event, tipo: 'imagen' | 'audio' | 'modelo'): void {
+    const archivo = (event.target as HTMLInputElement).files?.[0] ?? null;
+    if (tipo === 'imagen') this.archivoImagenNueva = archivo;
+    else if (tipo === 'audio') this.archivoAudioNuevo = archivo;
+    else this.archivoModeloNuevo = archivo;
+  }
+
+  private limpiarArchivosNuevos(): void {
+    this.modoMultimedia = 'ninguno';
+    this.archivoImagenNueva = null;
+    this.archivoAudioNuevo = null;
+    this.archivoModeloNuevo = null;
+  }
+
   onArchivoSeleccionado(event: Event): void {
     const input = event.target as HTMLInputElement;
     this.archivoSeleccionado = input.files?.[0] ?? null;
@@ -333,6 +436,7 @@ export class AdminObrasComponent implements OnInit {
   }
 
   nuevaObra(): void {
+    this.limpiarArchivosNuevos();
     this.editandoId.set(null);
     this.editandoActiva.set(true);
     this.multimediaActual.set([]);
@@ -399,11 +503,23 @@ export class AdminObrasComponent implements OnInit {
       this.errorMsg.set('El título es obligatorio.');
       return;
     }
+    const id = this.editandoId();
+
+    if (!id) {
+      const faltan: string[] = [];
+      if (this.pideImagen && !this.archivoImagenNueva) faltan.push('la imagen');
+      if (this.pideAudio && !this.archivoAudioNuevo) faltan.push('la audioguía');
+      if (this.pideModelo && !this.archivoModeloNuevo) faltan.push('el modelo 3D');
+      if (faltan.length > 0) {
+        this.errorMsg.set(`Selecciona ${faltan.join(', ')} antes de guardar.`);
+        return;
+      }
+    }
+
     this.saving.set(true);
     this.errorMsg.set('');
     this.mensaje.set('');
 
-    const id = this.editandoId();
     if (id) {
       this.api.updateObra(id, this.form).subscribe({
         next: () => {
@@ -422,10 +538,10 @@ export class AdminObrasComponent implements OnInit {
         fechaIngreso: new Date().toISOString().slice(0, 10)
       }).subscribe({
         next: (creada) => {
-          this.saving.set(false);
-          this.mensaje.set(`Obra "${creada.titulo}" creada con ID #${creada.idObra}.`);
           this.cargarObras();
-          this.seleccionarObra(creada);
+          const pendientes = this.archivosPendientes(creada.titulo);
+          this.limpiarArchivosNuevos();
+          this.subirArchivosNuevos(creada, pendientes, []);
         },
         error: (err) => {
           this.saving.set(false);
@@ -435,7 +551,67 @@ export class AdminObrasComponent implements OnInit {
     }
   }
 
- guardarMultimedia(): void {
+  private archivosPendientes(titulo: string): { etiqueta: string; tipo: string; archivo: File; descripcion: string }[] {
+    const lista: { etiqueta: string; tipo: string; archivo: File; descripcion: string }[] = [];
+    if (this.pideImagen && this.archivoImagenNueva) {
+      lista.push({ etiqueta: 'imagen', tipo: 'imagen', archivo: this.archivoImagenNueva, descripcion: titulo });
+    }
+    if (this.pideAudio && this.archivoAudioNuevo) {
+      lista.push({ etiqueta: 'audioguía', tipo: 'audio', archivo: this.archivoAudioNuevo, descripcion: `Audioguía de ${titulo}` });
+    }
+    if (this.pideModelo && this.archivoModeloNuevo) {
+      lista.push({ etiqueta: 'modelo 3D', tipo: 'modelo_3d', archivo: this.archivoModeloNuevo, descripcion: `Modelo 3D de ${titulo}` });
+    }
+    return lista;
+  }
+
+  /** Sube uno por uno los archivos de la obra recién creada y avisa al final qué pasó. */
+  private subirArchivosNuevos(
+    obra: ObraResponse,
+    pendientes: { etiqueta: string; tipo: string; archivo: File; descripcion: string }[],
+    fallidos: string[]
+  ): void {
+    const siguiente = pendientes[0];
+
+    if (!siguiente) {
+      this.saving.set(false);
+      this.seleccionarObra(obra); // limpia los mensajes, por eso se escriben después
+      this.mensaje.set(
+        fallidos.length === 0
+          ? `Obra "${obra.titulo}" creada con ID #${obra.idObra}.`
+          : `Obra "${obra.titulo}" creada con ID #${obra.idObra}, pero hubo problemas con algunos archivos.`
+      );
+      if (fallidos.length > 0) {
+        this.errorMsg.set(`No se pudo subir: ${fallidos.join(' · ')}. Puedes reintentarlo abajo, en "Multimedia de la obra".`);
+      }
+      return;
+    }
+
+    this.mensaje.set(`Obra "${obra.titulo}" creada (#${obra.idObra}). Subiendo ${siguiente.etiqueta}...`);
+    this.api.uploadObraMultimedia(obra.idObra, siguiente.tipo, siguiente.archivo, siguiente.descripcion).subscribe({
+      next: () => this.subirArchivosNuevos(obra, pendientes.slice(1), fallidos),
+      error: (err) => {
+        fallidos.push(`${siguiente.etiqueta} (${this.mensajeErrorSubida(err)})`);
+        this.subirArchivosNuevos(obra, pendientes.slice(1), fallidos);
+      }
+    });
+  }
+
+  /** Traduce el error HTTP a un mensaje que explique qué pasó realmente. */
+  private mensajeErrorSubida(err: { status?: number; error?: { message?: string; title?: string } }): string {
+    if (err.status === 0) {
+      return 'No se pudo conectar con la API. Revisa que esté encendida y que CORS permita este origen.';
+    }
+    if (err.status === 413) {
+      return 'El archivo es demasiado grande para el servidor.';
+    }
+    if (err.status === 401 || err.status === 403) {
+      return 'No tienes permiso para subir archivos.';
+    }
+    return err.error?.message || err.error?.title || `No se pudo subir el archivo (error ${err.status}).`;
+  }
+
+  guardarMultimedia(): void {
     const id = this.editandoId();
     if (!id || !this.archivoSeleccionado) {
       this.errorMsg.set('Selecciona un archivo primero.');
@@ -461,7 +637,7 @@ export class AdminObrasComponent implements OnInit {
       },
       error: (err) => {
         this.savingMedia.set(false);
-        this.errorMsg.set(err.error?.message || 'No se pudo subir el archivo.');
+        this.errorMsg.set(this.mensajeErrorSubida(err));
       }
     });
   }

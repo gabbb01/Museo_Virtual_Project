@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   AgregarObraExposicionRequest,
@@ -45,9 +45,17 @@ export class MuseoApiService {
   private readonly http = inject(HttpClient);
   private readonly api = environment.apiUrl;
 
+  /** Los archivos subidos viven en la API (/uploads/...): se convierten en URL completa. */
+  private resolverMedia(url?: string | null): string | null | undefined {
+    const origen = environment.apiUrl.replace(/\/api\/?$/, '');
+    return url && url.startsWith('/uploads/') ? origen + url : url;
+  }
+
   // ── Obras ────────────────────────────────────────────────────────────────
   getCatalogoObras(): Observable<CatalogoObraResponse[]> {
-    return this.http.get<CatalogoObraResponse[]>(`${this.api}/obras/catalogo`);
+    return this.http.get<CatalogoObraResponse[]>(`${this.api}/obras/catalogo`).pipe(
+      map((lista) => lista.map((o) => ({ ...o, imagenUrl: this.resolverMedia(o.imagenUrl) })))
+    );
   }
 
   getObras(activa?: boolean): Observable<ObraResponse[]> {
@@ -77,7 +85,9 @@ export class MuseoApiService {
   }
 
  getObraMultimedia(id: number): Observable<ObraMultimediaResponse[]> {
-    return this.http.get<ObraMultimediaResponse[]>(`${this.api}/obras/${id}/multimedia`);
+    return this.http.get<ObraMultimediaResponse[]>(`${this.api}/obras/${id}/multimedia`).pipe(
+      map((lista) => lista.map((m) => ({ ...m, url: this.resolverMedia(m.url) ?? m.url })))
+    );
   }
 
   saveObraMultimedia(

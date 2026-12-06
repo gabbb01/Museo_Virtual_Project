@@ -48,6 +48,11 @@ public partial class Exposicion
     /// </summary>
     public string Estado { get; set; } = null!;
 
+    /// <summary>
+    /// URL de la imagen de portada de la exposición
+    /// </summary>
+    public string? ImagenUrl { get; set; }
+
     public virtual ICollection<Entradum> Entrada { get; set; } = new List<Entradum>();
 
     public virtual ICollection<Evento> Eventos { get; set; } = new List<Evento>();

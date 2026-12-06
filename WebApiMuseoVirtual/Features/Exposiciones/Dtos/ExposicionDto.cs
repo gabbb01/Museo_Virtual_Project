@@ -37,6 +37,7 @@ public class ExposicionResponse
     public string Estado { get; set; } = null!;
     public string? Curador { get; set; }
     public int TotalObrasExhibidas { get; set; }
+    public string? ImagenUrl { get; set; }
 }
 
 public class AgregarObraExposicionRequest

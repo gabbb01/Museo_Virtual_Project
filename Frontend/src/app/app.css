@@ -17,6 +17,12 @@
   gap: 16px;
 }
 
+.nav-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
 .brand {
   display: flex;
   align-items: center;
@@ -24,16 +30,9 @@
   white-space: nowrap;
 }
 
-.brand-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 7px;
-  border: 1.5px solid var(--accent);
+.brand-logo {
+  flex: 0 0 auto;
   color: var(--accent);
-  font-size: 14px;
 }
 
 .brand-name {
@@ -41,34 +40,321 @@
   font-weight: 700;
 }
 
-.nav-links {
+.nav-right {
   display: flex;
   align-items: center;
-  gap: 4px;
-  overflow-x: auto;
-  scrollbar-width: thin;
+  gap: 8px;
+  white-space: nowrap;
 }
 
-.nav-links a {
-  padding: 7px 12px;
-  border-radius: 999px;
-  font-size: 13px;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  transition: all 0.15s ease;
+/* ---------- Botones redondos de la barra (hamburguesa, tema, usuario) ---------- */
+.icon-btn {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  color: var(--text-primary);
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  font-size: 16px;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
 }
 
-.nav-links a:hover {
+.icon-btn:hover {
+  border-color: var(--accent);
+}
+
+.theme-btn {
+  color: var(--gold-text);
+}
+
+.icon-badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+/* ---------- Icono hamburguesa (se transforma en X al abrirse) ---------- */
+.hamburger-lines {
+  position: relative;
+  display: block;
+  width: 18px;
+  height: 14px;
+}
+
+.hamburger-lines span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform 0.2s ease, opacity 0.2s ease, top 0.2s ease;
+}
+
+.hamburger-lines span:nth-child(1) { top: 0; }
+.hamburger-lines span:nth-child(2) { top: 6px; }
+.hamburger-lines span:nth-child(3) { top: 12px; }
+
+.hamburger-btn.open {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.hamburger-btn.open .hamburger-lines span:nth-child(1) { top: 6px; transform: rotate(45deg); }
+.hamburger-btn.open .hamburger-lines span:nth-child(2) { opacity: 0; }
+.hamburger-btn.open .hamburger-lines span:nth-child(3) { top: 6px; transform: rotate(-45deg); }
+
+/* ---------- Icono de usuario: normal (persona) y admin (escudo dorado) ---------- */
+.user-wrap {
+  position: relative;
+}
+
+.user-btn.logged {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.user-btn.admin {
+  border-color: var(--gold-border);
+  background: var(--gold-bg);
+  color: var(--gold-text);
+}
+
+.user-btn.admin:hover {
+  border-color: var(--gold-text);
+}
+
+/* ---------- Menú del usuario ---------- */
+.user-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 60;
+  width: min(320px, 92vw);
+  padding: 16px;
+  white-space: normal;
+  border-radius: 14px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-card);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+
+.user-menu-title {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.user-menu-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.user-menu-btn {
+  width: 100%;
+  margin-top: 4px;
+}
+
+/* ---------- Campo de contraseña con botón para mostrar / ocultar ---------- */
+.password-field {
+  position: relative;
+}
+
+.password-field .form-control {
+  padding-right: 44px;
+}
+
+.password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: color 0.15s ease, background 0.15s ease;
+}
+
+.password-toggle:hover,
+.password-toggle[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--bg-subtle);
+}
+
+.user-menu-foot {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.user-menu-foot a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.user-menu-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.user-menu-avatar {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  background: var(--accent);
+  color: var(--accent-text);
+}
+
+.user-menu-avatar.admin {
+  background: var(--gold-text);
+}
+
+.user-menu-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.user-menu-info strong,
+.user-menu-info span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-menu-info span {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.user-menu-role {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.user-menu-rol-name {
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* ---------- Fondo oscuro y panel lateral ---------- */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.backdrop-user {
+  z-index: 40; /* por debajo de la barra, para que el menú del usuario siga usable */
+  background: transparent;
+}
+
+.backdrop-menu {
+  z-index: 60;
+}
+
+.drawer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 70;
+  width: min(300px, 85vw);
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-nav);
+  border-right: 1px solid var(--border-color);
+  box-shadow: 18px 0 40px rgba(0, 0, 0, 0.35);
+  transform: translateX(-102%);
+  visibility: hidden;
+  transition: transform 0.22s ease, visibility 0.22s;
+}
+
+.drawer.open {
+  transform: translateX(0);
+  visibility: visible;
+}
+
+.drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.drawer-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.drawer-nav a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 14px;
+  color: var(--text-secondary);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.drawer-nav a:hover {
+  background: var(--bg-subtle);
   color: var(--text-primary);
 }
 
-.nav-links a.active {
+.drawer-nav a.active {
   background: var(--accent);
   color: var(--accent-text);
   font-weight: 600;
+}
+
+.drawer-section {
+  margin: 16px 14px 6px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gold-text);
 }
 
 .cart-count {
@@ -85,38 +371,10 @@
   color: inherit;
 }
 
-.nav-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  white-space: nowrap;
-}
-
-.user-pill {
-  font-size: 11px;
-  padding: 4px 10px;
-  border-radius: 999px;
-  border: 1px solid var(--border-color);
-  color: var(--accent);
-}
-
-.theme-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: 1px solid var(--border-color);
-  background: var(--bg-card);
-  color: var(--gold-text);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 16px;
-  transition: border-color 0.15s ease;
-}
-
-.theme-btn:hover {
-  border-color: var(--accent);
+@media (max-width: 480px) {
+  .brand-name {
+    font-size: 16px;
+  }
 }
 /* Contenedor en píldora para el control de audio ambiental */
 .ambient-audio-pill {

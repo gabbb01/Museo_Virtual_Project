@@ -1,44 +1,41 @@
 <header class="navbar">
   <div class="navbar-inner">
-    <a routerLink="/inicio" class="brand">
-      <span class="brand-icon" aria-hidden="true">⌂</span>
-      <span class="brand-name serif">Lucem Museum</span>
-    </a>
-
-    <nav class="nav-links" aria-label="Navegación principal">
-      <a routerLink="/inicio" routerLinkActive="active">Inicio</a>
-      <a routerLink="/acceso" routerLinkActive="active">Acceso</a>
-      <a routerLink="/catalogo" routerLinkActive="active">Catálogo</a>
-      <a routerLink="/obras/1" routerLinkActive="active">Detalle de obra</a>
-      <a routerLink="/exposiciones" routerLinkActive="active">Exposiciones</a>
-      <a routerLink="/eventos" routerLinkActive="active">Eventos y entradas</a>
-      <a routerLink="/carrito" routerLinkActive="active">
-        Carrito y pago
-        @if (cart.count() > 0) {
-          <span class="cart-count">{{ cart.count() }}</span>
-        }
-      </a>
-      @if (auth.isCurador()) {
-        <a routerLink="/admin/obras" routerLinkActive="active">Admin: obras</a>
-      }
-      @if (auth.isAdmin()) {
-        <a routerLink="/admin/clientes" routerLinkActive="active">Admin: clientes</a>
-      }
-      @if (auth.isCurador()) {
-        <a routerLink="/curador/exposiciones" routerLinkActive="active">Curador: exposiciones</a>
-      }
-    </nav>
-
-    <div class="nav-right">
-      @if (auth.isAuthenticated()) {
-        <span class="user-pill" title="{{ auth.currentUser()?.correo }}">
-          {{ auth.currentUser()?.rol }}
-        </span>
-        <button type="button" class="btn btn-outline btn-sm" (click)="auth.logout(true)">Salir</button>
-      }
+    <div class="nav-left">
       <button
         type="button"
-        class="theme-btn"
+        class="icon-btn hamburger-btn"
+        [class.open]="menuAbierto()"
+        (click)="toggleMenu()"
+        [attr.aria-expanded]="menuAbierto()"
+        aria-controls="menu-lateral"
+        aria-label="Abrir menú de navegación"
+        title="Menú"
+      >
+        <span class="hamburger-lines" aria-hidden="true"><span></span><span></span><span></span></span>
+        @if (cart.count() > 0) {
+          <span class="icon-badge">{{ cart.count() }}</span>
+        }
+      </button>
+
+      <a routerLink="/inicio" class="brand" (click)="cerrarTodo()">
+        <svg class="brand-logo" viewBox="0 0 48 48" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 17 L24 5 L43 17 Z" />
+          <path d="M8 21 H40" />
+          <path d="M13 25 V36" />
+          <path d="M21 25 V36" />
+          <path d="M29 25 V36" />
+          <path d="M37 25 V36" />
+          <path d="M6 40 H42" />
+          <path d="M3 45 H45" />
+        </svg>
+        <span class="brand-name serif">Lucem Museum</span>
+      </a>
+    </div>
+
+    <div class="nav-right">
+      <button
+        type="button"
+        class="icon-btn theme-btn"
         (click)="theme.toggle()"
         [title]="theme.isLight() ? 'Cambiar a modo oscuro' : 'Cambiar a modo claro'"
       >
@@ -65,10 +62,181 @@
           (input)="onVolumeInput($event)"
           title="Volumen del sonido ambiental"
         />
+
+      <div class="user-wrap">
+        <button
+          type="button"
+          class="icon-btn user-btn"
+          [class.admin]="auth.isAuthenticated() && esPersonal()"
+          [class.logged]="auth.isAuthenticated()"
+          (click)="toggleUsuario()"
+          [attr.aria-expanded]="usuarioAbierto()"
+          aria-haspopup="true"
+          [attr.aria-label]="auth.isAuthenticated() ? 'Menú de la cuenta' : 'Iniciar sesión'"
+          [title]="auth.isAuthenticated() ? (esPersonal() ? 'Modo administrador' : 'Mi cuenta') : 'Iniciar sesión'"
+        >
+          @if (auth.isAuthenticated() && esPersonal()) {
+            <!-- Icono modo administrador: escudo -->
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l7 3v5c0 4.5-3 8.2-7 10-4-1.8-7-5.5-7-10V6l7-3z" />
+              <path d="M9 12l2 2 4-4" />
+            </svg>
+          } @else {
+            <!-- Icono modo usuario: persona -->
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="8" r="4" />
+              <path d="M4 21c0-4.4 3.6-8 8-8s8 3.6 8 8" />
+            </svg>
+          }
+        </button>
+
+        @if (usuarioAbierto()) {
+          <div class="user-menu" role="menu">
+            @if (auth.isAuthenticated()) {
+              <div class="user-menu-head">
+                <span class="user-menu-avatar" [class.admin]="esPersonal()" aria-hidden="true">
+                  {{ (auth.currentUser()?.nombreCompleto || '?').charAt(0).toUpperCase() }}
+                </span>
+                <div class="user-menu-info">
+                  <strong>{{ auth.currentUser()?.nombreCompleto }}</strong>
+                  <span>{{ auth.currentUser()?.correo }}</span>
+                </div>
+              </div>
+              <div class="user-menu-role">
+                <span class="pill-badge" [class.accent]="!esPersonal()">
+                  {{ esPersonal() ? 'Modo administrador' : 'Modo usuario' }}
+                </span>
+                <span class="user-menu-rol-name">{{ auth.currentUser()?.rol }}</span>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm user-menu-btn" (click)="cerrarSesion()">
+                Cerrar sesión
+              </button>
+            } @else {
+              <h3 class="user-menu-title serif">Iniciar sesión</h3>
+              @if (errorLogin()) {
+                <div class="alert alert-error">{{ errorLogin() }}</div>
+              }
+              <form (ngSubmit)="iniciarSesion()" class="user-menu-form">
+                <div class="form-group">
+                  <label class="form-label" for="menuCorreo">Usuario o correo</label>
+                  <input
+                    id="menuCorreo"
+                    type="text"
+                    class="form-control"
+                    [(ngModel)]="loginCorreo"
+                    name="menuCorreo"
+                    placeholder="nombre@correo.com"
+                    autocomplete="username"
+                  />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="menuContrasena">Contraseña</label>
+                  <div class="password-field">
+                    <input
+                      id="menuContrasena"
+                      [type]="mostrarContrasena() ? 'text' : 'password'"
+                      class="form-control"
+                      [(ngModel)]="loginContrasena"
+                      name="menuContrasena"
+                      placeholder="••••••••"
+                      autocomplete="current-password"
+                    />
+                    <button
+                      type="button"
+                      class="password-toggle"
+                      (click)="mostrarContrasena.set(!mostrarContrasena())"
+                      [attr.aria-pressed]="mostrarContrasena()"
+                      [attr.aria-label]="mostrarContrasena() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                      [title]="mostrarContrasena() ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                    >
+                      @if (mostrarContrasena()) {
+                        <!-- Ojo tachado: ocultar -->
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M17.9 17.9A10.5 10.5 0 0 1 12 20C5 20 1 12 1 12a18.5 18.5 0 0 1 5.1-5.9" />
+                          <path d="M9.9 4.2A9.8 9.8 0 0 1 12 4c7 0 11 8 11 8a18.6 18.6 0 0 1-2.2 3.2" />
+                          <path d="M14.1 14.1a3 3 0 1 1-4.2-4.2" />
+                          <path d="M1 1l22 22" />
+                        </svg>
+                      } @else {
+                        <!-- Ojo: mostrar -->
+                        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z" />
+                          <circle cx="12" cy="12" r="3" />
+                        </svg>
+                      }
+                    </button>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary user-menu-btn" [disabled]="entrando()">
+                  {{ entrando() ? 'Entrando...' : 'Entrar' }}
+                </button>
+              </form>
+              <p class="user-menu-foot">
+                ¿No tienes cuenta?
+                <a routerLink="/acceso" (click)="cerrarTodo()">Regístrate</a>
+              </p>
+            }
+          </div>
+        }
       </div>
     </div>
   </div>
 </header>
+
+<!-- Estos elementos van fuera del <header> porque el header usa backdrop-filter,
+     lo que rompería el position: fixed del panel lateral. -->
+@if (usuarioAbierto()) {
+  <div class="backdrop backdrop-user" (click)="cerrarTodo()"></div>
+}
+@if (menuAbierto()) {
+  <div class="backdrop backdrop-menu" (click)="cerrarTodo()"></div>
+}
+
+<aside id="menu-lateral" class="drawer" [class.open]="menuAbierto()" aria-label="Navegación principal">
+  <div class="drawer-head">
+    <a routerLink="/inicio" class="brand" (click)="cerrarTodo()">
+      <svg class="brand-logo" viewBox="0 0 48 48" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M5 17 L24 5 L43 17 Z" />
+          <path d="M8 21 H40" />
+          <path d="M13 25 V36" />
+          <path d="M21 25 V36" />
+          <path d="M29 25 V36" />
+          <path d="M37 25 V36" />
+          <path d="M6 40 H42" />
+          <path d="M3 45 H45" />
+        </svg>
+      <span class="brand-name serif">Lucem Museum</span>
+    </a>
+    <button type="button" class="icon-btn" (click)="cerrarTodo()" aria-label="Cerrar menú" title="Cerrar">✕</button>
+  </div>
+
+  <nav class="drawer-nav">
+    <a routerLink="/inicio" routerLinkActive="active" (click)="cerrarTodo()">Inicio</a>
+    <a routerLink="/catalogo" routerLinkActive="active" (click)="cerrarTodo()">Catálogo</a>
+    <a routerLink="/exposiciones" routerLinkActive="active" (click)="cerrarTodo()">Exposiciones</a>
+    <a routerLink="/eventos" routerLinkActive="active" (click)="cerrarTodo()">Eventos y entradas</a>
+    <a routerLink="/carrito" routerLinkActive="active" (click)="cerrarTodo()">
+      Carrito y pago
+      @if (cart.count() > 0) {
+        <span class="cart-count">{{ cart.count() }}</span>
+      }
+    </a>
+    <a routerLink="/acceso" routerLinkActive="active" (click)="cerrarTodo()">Acceso</a>
+
+    @if (auth.isCurador() || auth.isAdmin()) {
+      <span class="drawer-section">Administración</span>
+      @if (auth.isCurador()) {
+        <a routerLink="/admin/obras" routerLinkActive="active" (click)="cerrarTodo()">Admin: obras</a>
+      }
+      @if (auth.isAdmin()) {
+        <a routerLink="/admin/clientes" routerLinkActive="active" (click)="cerrarTodo()">Admin: clientes</a>
+      }
+      @if (auth.isCurador()) {
+        <a routerLink="/curador/exposiciones" routerLinkActive="active" (click)="cerrarTodo()">Curador: exposiciones</a>
+      }
+    }
+  </nav>
+</aside>
 
 <main>
   <router-outlet />

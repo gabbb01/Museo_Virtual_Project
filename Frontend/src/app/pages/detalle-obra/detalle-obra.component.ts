@@ -1,10 +1,12 @@
-import { CUSTOM_ELEMENTS_SCHEMA, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, DestroyRef, OnInit, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
 import { MuseoApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
 import { CartService } from '../../core/services/cart.service';
+import { AmbientAudioService } from '../../core/services/ambient-audio.service';
+import { ToastService } from '../../core/services/toast.service';
 import {
   ObraMultimediaResponse,
   ObraResponse,
@@ -83,7 +85,15 @@ import {
               <div class="audio-panel">
                 @if (audioObra(); as audio) {
                   <p class="audio-title">🎧 {{ audio.descripcion || 'Historia de "' + obra()!.titulo + '"' }}</p>
-                  <audio controls autoplay [src]="audio.url" class="audio-player">
+                  <audio
+                    controls
+                    autoplay
+                    [src]="audio.url"
+                    class="audio-player"
+                    (play)="guiaIniciada()"
+                    (pause)="guiaDetenida()"
+                    (ended)="guiaDetenida()"
+                  >
                     Tu navegador no soporta la reproducción de audio.
                   </audio>
                 } @else {
@@ -385,6 +395,27 @@ export class DetalleObraComponent implements OnInit {
   private readonly api = inject(MuseoApiService);
   private readonly auth = inject(AuthService);
   private readonly cart = inject(CartService);
+  private readonly ambientAudio = inject(AmbientAudioService);
+  private readonly toast = inject(ToastService);
+
+  // Si se sale de la pestaña de audio o de la página mientras suena la audioguía,
+  // el audio ambiental continúa.
+  private readonly _alCambiarPestana = effect(() => {
+    if (this.activeTab() !== 'audio') {
+      untracked(() => void this.ambientAudio.resumeAfterGuide());
+    }
+  });
+  private readonly _alSalir = inject(DestroyRef).onDestroy(() => void this.ambientAudio.resumeAfterGuide());
+
+  /** La audioguía empezó a sonar: se pausa el audio ambiental general. */
+  guiaIniciada(): void {
+    this.ambientAudio.suspendForGuide();
+  }
+
+  /** La audioguía se pausó o terminó: el audio ambiental continúa. */
+  guiaDetenida(): void {
+    void this.ambientAudio.resumeAfterGuide();
+  }
 
   readonly loading = signal(true);
   readonly obra = signal<ObraResponse | null>(null);
@@ -459,6 +490,10 @@ export class DetalleObraComponent implements OnInit {
   agregarAlCarrito(): void {
     const o = this.obra();
     if (!o || !o.enVenta || !o.precio) return;
+    if (!this.auth.isAuthenticated()) {
+      this.toast.requireLogin('Debes iniciar sesión antes de agregar obras al carrito.');
+      return;
+    }
     this.cart.addItem({
       idObra: o.idObra,
       titulo: o.titulo,
@@ -466,14 +501,16 @@ export class DetalleObraComponent implements OnInit {
       precio: o.precio,
       moneda: o.moneda || 'HNL'
     });
-    this.feedback.set(`"${o.titulo}" se agregó al carrito.`);
+    this.toast.success(`"${o.titulo}" se agregó a tu carrito.`, {
+      action: { label: 'Ver carrito', route: '/carrito' }
+    });
   }
 
   toggleFavorito(): void {
     const o = this.obra();
     if (!o) return;
     if (!this.auth.isAuthenticated()) {
-      alert('Inicia sesión en Acceso para marcar obras favoritas.');
+      this.toast.requireLogin('Debes iniciar sesión para marcar obras como favoritas.');
       return;
     }
     this.api.toggleFavorito(o.idObra).subscribe({
@@ -485,7 +522,7 @@ export class DetalleObraComponent implements OnInit {
     const o = this.obra();
     if (!o) return;
     if (!this.auth.isAuthenticated()) {
-      alert('Inicia sesión en Acceso para publicar una valoración.');
+      this.toast.requireLogin('Debes iniciar sesión para publicar una valoración.');
       return;
     }
     this.savingReview.set(true);

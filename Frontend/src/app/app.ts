@@ -1,10 +1,11 @@
-import { Component, HostListener, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
 import { CartService } from './core/services/cart.service';
 import { ThemeService } from './core/services/theme.service';
 import { AmbientAudioService } from './core/services/ambient-audio.service';
+import { ToastService } from './core/services/toast.service';
 
 @Component({
   selector: 'app-root',
@@ -19,6 +20,18 @@ export class App {
   readonly cart = inject(CartService);
   readonly theme = inject(ThemeService);
   readonly ambientAudio = inject(AmbientAudioService);
+  readonly toast = inject(ToastService);
+
+  /** Cuando un aviso pide iniciar sesión, se abre el menú de inicio de sesión. */
+  private readonly _abrirLoginPedido = effect(() => {
+    if (this.toast.loginRequested() > 0) {
+      untracked(() => {
+        this.menuAbierto.set(false);
+        this.errorLogin.set('');
+        this.usuarioAbierto.set(true);
+      });
+    }
+  });
   onVolumeInput(event: Event): void {
     const input = event.target as HTMLInputElement;
     this.ambientAudio.setVolume(Number(input.value));

@@ -272,7 +272,7 @@ export class AccesoComponent implements OnInit {
     this.auth.login({ correo: this.loginCorreo, contrasena: this.loginContrasena }).subscribe({
       next: () => {
         this.loading.set(false);
-        this.router.navigate(['/catalogo']);
+        this.router.navigate(['/inicio']);
       },
       error: (err) => {
         this.loading.set(false);
@@ -292,7 +292,7 @@ export class AccesoComponent implements OnInit {
     this.auth.registro(this.reg).subscribe({
       next: () => {
         this.loading.set(false);
-        this.router.navigate(['/catalogo']);
+        this.router.navigate(['/inicio']);
       },
       error: (err) => {
         this.loading.set(false);

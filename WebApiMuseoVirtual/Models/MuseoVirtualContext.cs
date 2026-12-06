@@ -522,6 +522,11 @@ public partial class MuseoVirtualContext : DbContext
                 .HasComment("Estado actual de la exposición")
                 .HasDefaultValue("planificada", "df_exposicion_estado")
                 .HasColumnName("estado");
+            entity.Property(e => e.ImagenUrl)
+                .HasMaxLength(255)
+                .IsUnicode(false)
+                .HasComment("URL de la imagen de portada de la exposición")
+                .HasColumnName("imagen_url");
             entity.Property(e => e.FechaFin)
                 .HasComment("Fecha de cierre (NULL si es permanente)")
                 .HasColumnName("fecha_fin");

@@ -27,7 +27,8 @@ public class ExposicionesDomainService : IExposicionesDomainService
             EsPermanente = exposicion.EsPermanente,
             Estado = exposicion.Estado,
             Curador = nombreCurador,
-            TotalObrasExhibidas = exposicion.ExposicionObras?.Count ?? 0
+            TotalObrasExhibidas = exposicion.ExposicionObras?.Count ?? 0,
+            ImagenUrl = exposicion.ImagenUrl
         };
     }
 

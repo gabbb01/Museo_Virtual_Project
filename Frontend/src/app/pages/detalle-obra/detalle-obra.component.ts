@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { CUSTOM_ELEMENTS_SCHEMA, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
@@ -15,6 +15,7 @@ import {
   selector: 'app-detalle-obra',
   standalone: true,
   imports: [FormsModule, RouterLink, DecimalPipe],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA], // permite usar la etiqueta <model-viewer>
   template: `
     <div class="page-container">
       @if (loading()) {
@@ -28,7 +29,19 @@ import {
         <div class="detail-grid">
           <div class="card viewer-card">
             <div [class]="'viewer-stage art-gradient-' + (obra()!.idObra % 6)">
-              @if (imagenPrincipal(); as img) {
+              @if (activeTab() === 'modelo_3d' && modeloObra()) {
+                <model-viewer
+                  class="viewer-3d"
+                  [attr.src]="modeloObra()!.url"
+                  [attr.alt]="'Modelo 3D de ' + obra()!.titulo"
+                  camera-controls
+                  auto-rotate
+                  shadow-intensity="1"
+                  touch-action="pan-y"
+                  (load)="estado3d.set('listo')"
+                  (error)="estado3d.set('error')"
+                ></model-viewer>
+              } @else if (imagenPrincipal(); as img) {
                 <img
                   class="viewer-img"
                   [src]="img.url"
@@ -51,6 +64,17 @@ import {
                   <p style="margin: 8px 0 0; font-size: 12px; color: #e2e8f0;">
                     Vista {{ tabLabel() }} de "{{ obra()!.titulo }}"
                   </p>
+                }
+                @if (activeTab() === 'modelo_3d' && modeloObra()) {
+                  @if (estado3d() === 'error') {
+                    <p style="margin: 6px 0 0; font-size: 12px; color: #fca5a5;">
+                      No se pudo cargar el modelo. Revisa la ruta del archivo o su compresión (abre la consola con F12).
+                    </p>
+                  } @else if (estado3d() === 'cargando') {
+                    <p style="margin: 6px 0 0; font-size: 12px; color: #cbd5e1;">Cargando modelo 3D...</p>
+                  } @else {
+                    <p style="margin: 6px 0 0; font-size: 12px; color: #cbd5e1;">Arrastra para girar · rueda para acercar</p>
+                  }
                 }
               </div>
             </div>
@@ -235,9 +259,18 @@ import {
       object-fit: contain;
       background: #0b0f17;
     }
+    .viewer-3d {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 40%, #1b2435, #0b0f17);
+      --poster-color: transparent;
+    }
     .viewer-badge {
       position: relative;
       z-index: 1;
+      pointer-events: none; /* deja girar el modelo 3D por debajo del texto */
       width: 100%;
       padding: 18px;
       background: linear-gradient(to top, rgba(11, 15, 23, 0.85), transparent);
@@ -369,6 +402,12 @@ export class DetalleObraComponent implements OnInit {
 
   readonly audioObra = computed(() =>
     this.multimedia().find((m) => m.tipo === 'audio')
+  );
+
+  readonly estado3d = signal<'cargando' | 'listo' | 'error'>('cargando');
+
+  readonly modeloObra = computed(() =>
+    this.multimedia().find((m) => m.tipo === 'modelo_3d')
   );
 
   puntuacion = 5;

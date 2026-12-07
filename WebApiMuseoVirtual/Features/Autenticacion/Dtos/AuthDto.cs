@@ -6,6 +6,11 @@ public class LoginRequest
     public string Contrasena { get; set; } = null!;
 }
 
+public class GoogleLoginRequest
+{
+    public string IdToken { get; set; } = null!;
+}
+
 public class LoginResponse
 {
     public int IdPersona { get; set; }

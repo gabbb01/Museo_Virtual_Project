@@ -1,9 +1,12 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, AfterViewInit, NgZone, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { MuseoApiService } from '../../core/services/api.service';
 import { Ciudad, Rol } from '../../core/models/api.models';
+import { environment } from '../../../environments/environment';
+
+declare const google: any;
 
 @Component({
   selector: 'app-acceso',
@@ -82,7 +85,8 @@ import { Ciudad, Rol } from '../../core/models/api.models';
             </form>
 
             <div class="demo-accounts">
-              
+              <p class="google-divider">o continúa con</p>
+              <div id="google-btn-container" class="google-btn-wrap"></div>
             </div>
           } @else {
             <h2 class="card-title">Crear cuenta</h2>
@@ -209,13 +213,26 @@ import { Ciudad, Rol } from '../../core/models/api.models';
       gap: 8px;
       flex-wrap: wrap;
     }
+    .google-divider {
+      text-align: center;
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin: 0 0 12px;
+    }
+
+    .google-btn-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      width: 100%;
+    }
     @media (max-width: 860px) {
       .acceso-grid { grid-template-columns: 1fr; }
       .acceso-title { font-size: 32px; }
     }
   `]
 })
-export class AccesoComponent implements OnInit {
+export class AccesoComponent implements OnInit, AfterViewInit {
   readonly auth = inject(AuthService);
   private readonly api = inject(MuseoApiService);
   private readonly router = inject(Router);
@@ -251,12 +268,6 @@ export class AccesoComponent implements OnInit {
       }
     });
     this.api.getCiudades().subscribe({ next: (c) => this.ciudades.set(c) });
-  }
-
-  toggleModo(registro: boolean): void {
-    this.modoRegistro.set(registro);
-    this.errorMsg.set('');
-    this.successMsg.set('');
   }
 
   usarDemo(correo: string, contrasena: string): void {
@@ -304,5 +315,64 @@ export class AccesoComponent implements OnInit {
   cerrarSesion(): void {
     this.auth.logout();
     this.successMsg.set('Sesión cerrada correctamente.');
+  }
+
+  private readonly ngZone = inject(NgZone);
+
+  ngAfterViewInit(): void {
+    this.inicializarBotonGoogle();
+  }
+
+  toggleModo(registro: boolean): void {
+    this.modoRegistro.set(registro);
+    this.errorMsg.set('');
+    this.successMsg.set('');
+    if (!registro) {
+      setTimeout(() => this.inicializarBotonGoogle(), 0);
+    }
+  }
+
+  private inicializarBotonGoogle(): void {
+    if (typeof google === 'undefined' || !google?.accounts?.id) {
+      setTimeout(() => this.inicializarBotonGoogle(), 200);
+      return;
+    }
+
+    const contenedor = document.getElementById('google-btn-container');
+    if (!contenedor) return;
+
+    contenedor.innerHTML = '';
+
+    google.accounts.id.initialize({
+      client_id: environment.googleClientId,
+      callback: (response: any) => {
+        this.ngZone.run(() => this.procesarGoogleLogin(response.credential));
+      }
+    });
+
+    google.accounts.id.renderButton(contenedor, {
+      theme: 'outline',
+      size: 'large',
+      text: 'continue_with',
+      shape: 'rectangular',
+      width: 320
+    });
+  }
+
+  private procesarGoogleLogin(idToken: string): void {
+    if (!idToken) return;
+    this.loading.set(true);
+    this.errorMsg.set('');
+
+    this.auth.loginConGoogle(idToken).subscribe({
+      next: () => {
+        this.loading.set(false);
+        this.router.navigate(['/inicio']);
+      },
+      error: (err) => {
+        this.loading.set(false);
+        this.errorMsg.set(err.error?.message || 'Error al iniciar sesión con Google.');
+      }
+    });
   }
 }

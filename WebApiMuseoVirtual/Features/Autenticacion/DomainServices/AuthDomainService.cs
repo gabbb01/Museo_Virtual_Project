@@ -137,4 +137,34 @@ public class AuthDomainService : IAuthDomainService
             Activo = vw.Activo
         };
     }
+
+    public (Persona persona, Usuario usuario) MapFromGooglePayload(string correo, string? givenName, string? familyName, string? fullName)
+    {
+        var pnombre = !string.IsNullOrWhiteSpace(givenName)
+            ? givenName.Trim()
+            : (fullName?.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? "Visitante");
+
+        var papellido = !string.IsNullOrWhiteSpace(familyName)
+            ? familyName.Trim()
+            : (fullName?.Split(' ', StringSplitOptions.RemoveEmptyEntries).Skip(1).FirstOrDefault() ?? "Google");
+
+        var persona = new Persona
+        {
+            Pnombre = pnombre,
+            Papellido = papellido,
+            FechaCreacion = DateTime.Now
+        };
+
+        var usuario = new Usuario
+        {
+            Correo = correo.Trim().ToLower(),
+            // Contraseña aleatoria imposible de adivinar: este usuario entra solo con Google
+            ContrasenaHash = HashPassword(Guid.NewGuid().ToString("N")),
+            IdRol = 5, // Visitante Registrado
+            FechaRegistro = DateTime.Now,
+            Activo = true
+        };
+
+        return (persona, usuario);
+    }
 }

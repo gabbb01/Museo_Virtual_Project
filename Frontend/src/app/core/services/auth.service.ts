@@ -116,4 +116,9 @@ export class AuthService {
     const expTime = new Date(expiracion).getTime();
     return Number.isNaN(expTime) || Date.now() >= expTime;
   }
+
+  loginConGoogle(idToken: string): Observable<LoginResponse> {
+  return this.http.post<LoginResponse>(`${this.baseUrl}/google`, { idToken }).pipe(
+    tap((res) => this.saveSession(res)));
+  }
 }

@@ -59,4 +59,16 @@ public class AuthController : ControllerBase
 
         return Ok(perfil);
     }
+
+    /// <summary>Login con Google: valida el ID Token de Google y retorna token JWT.</summary>
+    [AllowAnonymous]
+    [HttpPost("google")]
+    public async Task<IActionResult> LoginGoogle([FromBody] GoogleLoginRequest request)
+    {
+        var resultado = await _appService.LoginGoogleAsync(request);
+        if (resultado == null)
+            return Unauthorized(new { message = "No se pudo validar la cuenta de Google o el usuario está inactivo." });
+
+        return Ok(resultado);
+    }
 }

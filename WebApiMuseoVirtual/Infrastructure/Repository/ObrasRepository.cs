@@ -162,6 +162,7 @@ public class ObrasRepository : IObrasRepository
         return await _context.ObraMultimedia
             .Where(m => m.IdObra == idObra)
             .OrderByDescending(m => m.EsPrincipal)
+            .ThenByDescending(m => m.IdMultimedia)
             .ToListAsync();
     }
 

@@ -131,7 +131,9 @@ export class MuseoApiService {
   getExposiciones(estado?: string): Observable<ExposicionResponse[]> {
     let params = new HttpParams();
     if (estado) params = params.set('estado', estado);
-    return this.http.get<ExposicionResponse[]>(`${this.api}/exposiciones`, { params });
+    return this.http.get<ExposicionResponse[]>(`${this.api}/exposiciones`, { params }).pipe(
+      map((lista) => lista.map((e) => ({ ...e, imagenUrl: this.resolverMedia(e.imagenUrl) })))
+    );
   }
 
   createExposicion(req: CrearExposicionRequest): Observable<ExposicionResponse> {

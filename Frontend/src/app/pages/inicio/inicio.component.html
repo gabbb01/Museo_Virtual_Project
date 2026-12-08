@@ -1,0 +1,90 @@
+<div class="page-container">
+  @if (permisoError()) {
+    <div class="alert alert-error">
+      No tienes permisos para acceder a esa sección con tu rol actual ({{ auth.userRole() || 'Visitante' }}).
+    </div>
+  }
+
+  <section class="hero-grid">
+    <div class="hero-copy">
+      <span class="pill-badge">Museo virtual para todos</span>
+      <h1 class="hero-title">Lucem Museum</h1>
+      <p class="hero-text">
+        Un museo en línea para descubrir arte, visitar exposiciones y adquirir obras desde cualquier lugar.
+      </p>
+      <div class="hero-actions">
+        <a routerLink="/catalogo" class="btn btn-primary">Explorar la colección</a>
+        <a routerLink="/exposiciones" class="btn btn-outline">Ver exposiciones</a>
+      </div>
+    </div>
+    <div class="hero-visual art-gradient-5">
+      @if (obraPrincipal()?.imagenUrl) {
+        <img
+          class="hero-img"
+          [src]="obraPrincipal()!.imagenUrl"
+          [alt]="obraPrincipal()!.titulo"
+          referrerpolicy="no-referrer"
+          (error)="ocultarImagen($event)"
+        />
+      }
+      <div class="hero-visual-overlay">
+        <span class="pill-badge accent">Colección digital permanente</span>
+        <p class="serif" style="margin: 8px 0 0; font-size: 18px;">
+          {{ obraPrincipal() ? obraPrincipal()!.titulo + ' — ' + (obraPrincipal()!.artista || 'Colección Lucem') : 'Galerías inmersivas 3D y obras curadas' }}
+        </p>
+      </div>
+    </div>
+  </section>
+
+  @if (destacadas().length > 0) {
+    <section class="featured-obras-section">
+      <div class="section-row">
+        <h2 class="section-heading" style="margin: 0;">Obras destacadas</h2>
+        <a routerLink="/catalogo" class="btn btn-outline btn-sm">Ver catálogo completo</a>
+      </div>
+      <div class="grid-4">
+        @for (obra of destacadas(); track obra.idObra) {
+          <a [routerLink]="['/obras', obra.idObra]" class="card preview-card">
+            <div [class]="'preview-thumb art-gradient-' + (obra.idObra % 6)">
+              @if (obra.imagenUrl) {
+                <img
+                  [src]="obra.imagenUrl"
+                  [alt]="obra.titulo"
+                  loading="lazy"
+                  referrerpolicy="no-referrer"
+                  (error)="ocultarImagen($event)"
+                />
+              }
+            </div>
+            <div class="preview-body">
+              <strong>{{ obra.titulo }}</strong>
+              <span>{{ obra.artista || 'Autor anónimo' }} · {{ obra.anioCreacion || 'S/F' }}</span>
+            </div>
+          </a>
+        }
+      </div>
+    </section>
+  }
+
+  <section class="features-section">
+    <h2 class="section-heading">Qué puedes hacer</h2>
+    <div class="grid-4">
+      <a routerLink="/catalogo" class="card feature-card">
+        <h3>Explorar la colección</h3>
+        <p>Busca obras por categoría, técnica, movimiento, artista o precio.</p>
+      </a>
+      <a routerLink="/exposiciones" class="card feature-card">
+        <h3>Visitar exposiciones</h3>
+        <p>Entra a salas virtuales y sigue recorridos guiados.</p>
+      </a>
+      <a routerLink="/eventos" class="card feature-card">
+        <h3>Asistir a eventos</h3>
+        <p>Talleres, conferencias e inauguraciones en línea.</p>
+      </a>
+      <a routerLink="/carrito" class="card feature-card">
+        <h3>Comprar obras</h3>
+        <p>Adquiere obras a la venta y recíbelas en tu dirección.</p>
+      </a>
+    </div>
+  </section>
+</div>

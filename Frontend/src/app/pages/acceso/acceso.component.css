@@ -1,0 +1,74 @@
+.acceso-grid {
+  display: grid;
+  grid-template-columns: 1.05fr 1fr;
+  gap: 44px;
+  align-items: center;
+  min-height: 440px;
+}
+
+.acceso-title {
+  font-size: 42px;
+  line-height: 1.12;
+  margin: 16px 0 14px;
+}
+
+.acceso-subtitle {
+  color: var(--text-secondary);
+  font-size: 15px;
+  max-width: 440px;
+}
+
+.session-card {
+  margin-top: 24px;
+}
+
+.session-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 4px;
+}
+
+.demo-accounts {
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+}
+
+.demo-btns {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.google-divider {
+  text-align: center;
+  font-size: 13px;
+  color: var(--text-secondary);
+  margin: 0 0 12px;
+}
+
+.google-btn-wrap {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+@media (max-width: 860px) {
+  .acceso-grid { grid-template-columns: 1fr; }
+  .acceso-title { font-size: 32px; }
+}

@@ -1,0 +1,139 @@
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Gestión de exposiciones</h1>
+      <p class="page-subtitle">Panel del curador.</p>
+    </div>
+  </div>
+
+  @if (mensaje()) {
+    <div class="alert alert-success">{{ mensaje() }}</div>
+  }
+  @if (errorMsg()) {
+    <div class="alert alert-error">{{ errorMsg() }}</div>
+  }
+
+  <div class="grid-2" style="align-items: start;">
+    <div class="card">
+      <h2 class="card-title">Nueva exposición</h2>
+      <form (ngSubmit)="guardarExposicion()" class="stack-form">
+        <div class="form-group">
+          <label class="form-label">Título *</label>
+          <input type="text" class="form-control" [(ngModel)]="form.titulo" name="titulo" required />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Sala virtual *</label>
+          <select class="form-control" [(ngModel)]="form.idSala" name="idSala" required>
+            @for (s of salas(); track s.idSala) {
+              <option [ngValue]="s.idSala">{{ s.nombre }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="grid-2" style="gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">Inicio *</label>
+            <input type="date" class="form-control" [(ngModel)]="form.fechaInicio" name="fechaInicio" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fin</label>
+            <input type="date" class="form-control" [(ngModel)]="form.fechaFin" name="fechaFin" />
+          </div>
+        </div>
+
+        <div class="grid-2" style="gap: 12px;">
+          <div class="form-group">
+            <label class="form-label">Estado</label>
+            <select class="form-control" [(ngModel)]="form.estado" name="estado">
+              <option value="planificada">Planificada</option>
+              <option value="activa">Activa</option>
+              <option value="finalizada">Finalizada</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Tipo</label>
+            <select class="form-control" [(ngModel)]="form.esPermanente" name="esPermanente">
+              <option [ngValue]="false">Temporal</option>
+              <option [ngValue]="true">Permanente</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Descripción</label>
+          <textarea class="form-control" [(ngModel)]="form.descripcion" name="descripcion"></textarea>
+        </div>
+
+        <div>
+          <button type="submit" class="btn btn-primary" [disabled]="saving()">
+            {{ saving() ? 'Guardando...' : 'Guardar exposición' }}
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2 class="card-title">Obras en la sala</h2>
+
+      <div class="form-group" style="margin-bottom: 14px;">
+        <label class="form-label">Exposición seleccionada</label>
+        <select
+          class="form-control"
+          [ngModel]="expoSeleccionadaId()"
+          (ngModelChange)="onSelectExpo($event)"
+        >
+          @for (e of exposiciones(); track e.idExposicion) {
+            <option [ngValue]="e.idExposicion">
+              {{ e.titulo }} ({{ e.salaVirtual }} · {{ e.estado }})
+            </option>
+          }
+        </select>
+      </div>
+
+      <div class="obras-sala-list">
+        @if (obrasEnSala().length === 0) {
+          <p style="color: var(--text-secondary); font-size: 13px;">No hay obras asignadas a esta exposición.</p>
+        } @else {
+          @for (o of obrasEnSala(); track o.idObra) {
+            <div class="obra-sala-item">
+              <div>
+                <span class="obra-order">{{ o.ordenVisualizacion }}</span>
+                <strong>{{ o.titulo }}</strong>
+                <div class="obra-pos">{{ o.posicionEnSala || 'Sin ubicación' }}</div>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm" (click)="quitarObra(o.idObra)">Quitar</button>
+            </div>
+          }
+        }
+      </div>
+
+      <div class="add-obra-box">
+        <h3 class="card-title" style="font-size: 15px; margin-bottom: 12px;">Agregar obra</h3>
+        <div class="stack-form">
+          <div class="form-group">
+            <label class="form-label">Obra</label>
+            <select class="form-control" [(ngModel)]="nuevaObra.idObra" name="idObra">
+              @for (ob of todasObras(); track ob.idObra) {
+                <option [ngValue]="ob.idObra">{{ ob.titulo }}</option>
+              }
+            </select>
+          </div>
+          <div class="grid-2" style="gap: 10px;">
+            <div class="form-group">
+              <label class="form-label">Orden (automático)</label>
+              <input type="number" min="1" class="form-control" [(ngModel)]="nuevaObra.ordenVisualizacion" name="orden" readonly disabled />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Posición en sala</label>
+              <input type="text" class="form-control" [(ngModel)]="nuevaObra.posicionEnSala" name="posicion" placeholder="Ej. Pared norte" />
+            </div>
+          </div>
+          <div>
+            <button type="button" class="btn btn-outline" (click)="agregarObra()">Agregar obra</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

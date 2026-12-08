@@ -1,0 +1,29 @@
+.summary-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+}
+
+.total-row {
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+  font-size: 17px;
+}
+
+.total-row strong {
+  color: var(--accent);
+}
+
+.pay-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}

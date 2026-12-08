@@ -4,6 +4,14 @@ GO
 SET NOCOUNT ON;
 GO
 
+-- Limpiar URLs de ejemplo inexistentes (cdn.lucem.hn) que impiden cargar modelos 3D reales
+DELETE FROM dbo.obra_multimedia
+WHERE url LIKE 'https://cdn.lucem.hn/%';
+GO
+
+INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) SELECT o.id_obra, 'modelo_3d', '/models/estela-v1.glb', 'Escultura digital interactiva 3D', 0 FROM dbo.obra o WHERE o.titulo COLLATE Latin1_General_CI_AI IN ('Estela del Tiempo', 'Monolito del Sur') AND NOT EXISTS (SELECT 1 FROM dbo.obra_multimedia x WHERE x.id_obra = o.id_obra AND x.url = '/models/estela-v1.glb');
+INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) SELECT o.id_obra, 'modelo_3d', '/models/caballo-v1.glb', 'Modelo 3D de bronce fundido', 0 FROM dbo.obra o WHERE o.titulo COLLATE Latin1_General_CI_AI = 'Eco de la Ceiba' AND NOT EXISTS (SELECT 1 FROM dbo.obra_multimedia x WHERE x.id_obra = o.id_obra AND x.url = '/models/caballo-v1.glb');
+
 INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) SELECT o.id_obra, 'audio', '/audios/21_atardecer_en_el_mar.mp3', 'Atardecer en el Mar', 0 FROM dbo.obra o WHERE o.titulo COLLATE Latin1_General_CI_AI = 'Atardecer en el mar' AND NOT EXISTS (SELECT 1 FROM dbo.obra_multimedia x WHERE x.id_obra = o.id_obra AND x.url = '/audios/21_atardecer_en_el_mar.mp3');
 INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) SELECT o.id_obra, 'audio', '/audios/57_brisa_en_el_mar.mp3', 'Brisa en el mar', 0 FROM dbo.obra o WHERE o.titulo COLLATE Latin1_General_CI_AI = 'Brisa en el mar' AND NOT EXISTS (SELECT 1 FROM dbo.obra_multimedia x WHERE x.id_obra = o.id_obra AND x.url = '/audios/57_brisa_en_el_mar.mp3');
 INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) SELECT o.id_obra, 'audio', '/audios/20_bruma_sobre_el_cerro.mp3', 'Bruma sobre el cerro', 0 FROM dbo.obra o WHERE o.titulo COLLATE Latin1_General_CI_AI = 'Bruma sobre el cerro' AND NOT EXISTS (SELECT 1 FROM dbo.obra_multimedia x WHERE x.id_obra = o.id_obra AND x.url = '/audios/20_bruma_sobre_el_cerro.mp3');

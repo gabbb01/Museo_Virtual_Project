@@ -1,0 +1,128 @@
+<div class="page-container">
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Eventos y entradas</h1>
+      <p class="page-subtitle">Conferencias, talleres e inauguraciones en línea.</p>
+    </div>
+  </div>
+
+  <div class="grid-2" style="align-items: start;">
+    <div class="events-col">
+      @if (loading()) {
+        <p style="color: var(--text-secondary);">Cargando eventos...</p>
+      } @else {
+        @for (ev of eventos(); track ev.idEvento) {
+          <div class="card event-card">
+            <span class="pill-badge">{{ ev.estado }}</span>
+            <h2 class="event-title">{{ ev.titulo }}</h2>
+            <p class="event-meta">
+              {{ ev.tipoEvento }} · {{ ev.fechaHoraInicio | date:'dd MMM · h:mm a' }}
+              @if (ev.cupoMaximo) { · Cupo {{ ev.cupoMaximo }} }
+            </p>
+            <p class="event-desc">{{ ev.descripcion }}</p>
+            @if (ev.enlaceTransmision) {
+              <p class="event-link">Enlace privado para quienes tengan entrada: <span>{{ ev.enlaceTransmision }}</span></p>
+            }
+          </div>
+        }
+      }
+    </div>
+
+    <div class="tickets-col">
+      <div class="card">
+        <h2 class="card-title">Comprar entrada</h2>
+
+        @if (!auth.isAuthenticated()) {
+          <div class="alert alert-info">
+            Inicia sesión en <strong>Acceso</strong> para generar entradas con código QR asociadas a tu cuenta.
+          </div>
+        }
+
+        @if (errorMsg()) {
+          <div class="alert alert-error">{{ errorMsg() }}</div>
+        }
+
+        @if (entradaGenerada(); as ent) {
+          <div class="qr-box">
+            <span class="pill-badge success">Entrada generada</span>
+            <div class="qr-code-visual">
+              <div class="qr-grid-pattern"></div>
+              <code>{{ ent.codigoQr }}</code>
+            </div>
+            <p style="margin: 6px 0 0; font-size: 13px;">
+              <strong>{{ ent.tipoEntrada }}</strong> · {{ ent.exposicion }}
+              @if (ent.evento) { · {{ ent.evento }} }
+            </p>
+            <p style="margin: 2px 0 0; font-size: 12px; color: var(--text-secondary);">
+              Válida para: {{ ent.fechaVisita }}
+            </p>
+          </div>
+        }
+
+        <form (ngSubmit)="comprarEntrada()" class="ticket-form">
+          <div class="form-group">
+            <label class="form-label">Tipo de entrada</label>
+            <select class="form-control" [(ngModel)]="form.idTipoEntrada" name="idTipoEntrada" required>
+              @for (t of tiposEntrada(); track t.idTipoEntrada) {
+                <option [ngValue]="t.idTipoEntrada">
+                  {{ t.nombre }} · L {{ t.precio | number:'1.0-2' }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Exposición</label>
+            <select class="form-control" [(ngModel)]="form.idExposicion" name="idExposicion" required>
+              @for (e of exposiciones(); track e.idExposicion) {
+                <option [ngValue]="e.idExposicion">{{ e.titulo }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Fecha de visita</label>
+            <input type="date" class="form-control" [(ngModel)]="form.fechaVisita" name="fechaVisita" required />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Evento (opcional)</label>
+            <select class="form-control" [(ngModel)]="form.idEvento" name="idEvento">
+              <option [ngValue]="null">Ninguno</option>
+              @for (ev of eventos(); track ev.idEvento) {
+                <option [ngValue]="ev.idEvento">{{ ev.titulo }}</option>
+              }
+            </select>
+          </div>
+
+          <div>
+            <button type="submit" class="btn btn-primary" [disabled]="saving() || !auth.isAuthenticated()">
+              {{ saving() ? 'Generando...' : 'Generar entrada con código QR' }}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      @if (auth.isAuthenticated() && misEntradas().length > 0) {
+        <div class="card" style="margin-top: 20px;">
+          <h3 class="card-title">Mis entradas</h3>
+          <div class="mis-entradas-list">
+            @for (item of misEntradas(); track item.idEntrada) {
+              <div class="entrada-row">
+                <div>
+                  <strong>{{ item.tipoEntrada }}</strong> — {{ item.exposicion }}
+                  <div style="font-size: 12px; color: var(--text-secondary);">
+                    Visita: {{ item.fechaVisita }} · QR: <code>{{ item.codigoQr }}</code>
+                  </div>
+                </div>
+                <span class="pill-badge" [class.success]="!item.usada">
+                  {{ item.usada ? 'Usada' : 'Válida' }}
+                </span>
+              </div>
+            }
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+</div>

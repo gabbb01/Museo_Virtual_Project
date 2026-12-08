@@ -1,0 +1,151 @@
+<div class="page-container">
+  <div class="acceso-grid">
+    <div class="acceso-hero">
+      <span class="pill-badge">Museo virtual</span>
+      <h1 class="acceso-title">Arte para recorrer desde cualquier lugar</h1>
+      <p class="acceso-subtitle">
+        Explora la colección, visita exposiciones y adquiere obras desde Lucem Museum.
+      </p>
+
+      @if (auth.isAuthenticated()) {
+        <div class="card session-card">
+          <div class="session-header">
+            <div>
+              <span class="pill-badge success">Sesión JWT Activa</span>
+              <h3 class="serif" style="margin: 10px 0 4px;">{{ auth.currentUser()?.nombreCompleto }}</h3>
+              <p style="margin: 0; color: var(--text-secondary); font-size: 13px;">
+                {{ auth.currentUser()?.correo }} · Rol: <strong>{{ auth.currentUser()?.rol }}</strong>
+              </p>
+            </div>
+            <button class="btn btn-danger btn-sm" (click)="cerrarSesion()">Cerrar sesión</button>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="card auth-card">
+      @if (!modoRegistro()) {
+        <h2 class="card-title">Iniciar sesión</h2>
+
+        @if (errorMsg()) {
+          <div class="alert alert-error">{{ errorMsg() }}</div>
+        }
+        @if (successMsg()) {
+          <div class="alert alert-success">{{ successMsg() }}</div>
+        }
+
+        <form (ngSubmit)="iniciarSesion()" class="auth-form">
+          <div class="form-group">
+            <label class="form-label">Usuario o correo electrónico</label>
+            <input
+              type="text"
+              class="form-control"
+              [(ngModel)]="loginCorreo"
+              name="loginCorreo"
+              placeholder="admin o nombre@correo.com"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Contraseña</label>
+            <input
+              type="password"
+              class="form-control"
+              [(ngModel)]="loginContrasena"
+              name="loginContrasena"
+              placeholder="••••••••"
+              required
+            />
+          </div>
+
+          <div class="auth-actions">
+            <button type="submit" class="btn btn-primary" [disabled]="loading()">
+              {{ loading() ? 'Validando...' : 'Entrar' }}
+            </button>
+            <button type="button" class="btn btn-outline" (click)="toggleModo(true)">
+              Crear cuenta
+            </button>
+          </div>
+        </form>
+
+        <div class="demo-accounts">
+          <p class="google-divider">o continúa con</p>
+          <div id="google-btn-container" class="google-btn-wrap"></div>
+        </div>
+      } @else {
+        <h2 class="card-title">Crear cuenta</h2>
+
+        @if (errorMsg()) {
+          <div class="alert alert-error">{{ errorMsg() }}</div>
+        }
+
+        <form (ngSubmit)="registrar()" class="auth-form">
+          <div class="grid-2" style="gap: 12px;">
+            <div class="form-group">
+              <label class="form-label">Primer nombre *</label>
+              <input type="text" class="form-control" [(ngModel)]="reg.pnombre" name="pnombre" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Segundo nombre</label>
+              <input type="text" class="form-control" [(ngModel)]="reg.snombre" name="snombre" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Primer apellido *</label>
+              <input type="text" class="form-control" [(ngModel)]="reg.papellido" name="papellido" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Segundo apellido</label>
+              <input type="text" class="form-control" [(ngModel)]="reg.sapellido" name="sapellido" />
+            </div>
+          </div>
+
+          <div class="grid-2" style="gap: 12px;">
+            <div class="form-group">
+              <label class="form-label">Teléfono</label>
+              <input type="text" class="form-control" [(ngModel)]="reg.telefono" name="telefono" placeholder="9999-0000" />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Ciudad</label>
+              <select class="form-control" [(ngModel)]="reg.idCiudad" name="idCiudad">
+                <option [ngValue]="null">Seleccionar ciudad</option>
+                @for (c of ciudades(); track c.idCiudad) {
+                  <option [ngValue]="c.idCiudad">{{ c.nombre }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Correo electrónico *</label>
+            <input type="email" class="form-control" [(ngModel)]="reg.correo" name="regCorreo" placeholder="nombre@correo.com" required />
+          </div>
+
+          <div class="grid-2" style="gap: 12px;">
+            <div class="form-group">
+              <label class="form-label">Contraseña *</label>
+              <input type="password" class="form-control" [(ngModel)]="reg.contrasena" name="regContrasena" required />
+            </div>
+            <div class="form-group">
+              <label class="form-label">Tipo de cuenta (Rol)</label>
+              <select class="form-control" [(ngModel)]="reg.idRol" name="idRol">
+                @for (r of roles(); track r.idRol) {
+                  <option [ngValue]="r.idRol">{{ r.nombre }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
+          <div class="auth-actions">
+            <button type="submit" class="btn btn-primary" [disabled]="loading()">
+              {{ loading() ? 'Registrando...' : 'Registrarme' }}
+            </button>
+            <button type="button" class="btn btn-outline" (click)="toggleModo(false)">
+              Ya tengo cuenta
+            </button>
+          </div>
+        </form>
+      }
+    </div>
+  </div>
+</div>

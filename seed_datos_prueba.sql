@@ -78,8 +78,7 @@ BEGIN
     DECLARE @idObra1 INT = SCOPE_IDENTITY();
     INSERT INTO dbo.obra_artista (id_obra, id_artista, rol_artista) VALUES (@idObra1, 28, 'Autor');
     INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) VALUES
-    (@idObra1, 'imagen', '/images/obras/marina-1.jpg', 'Fotografía principal en alta resolución', 1),
-    (@idObra1, 'video', 'https://cdn.lucem.hn/obras/brisa-de-utila-detalle.mp4', 'Detalle de textura al óleo', 0);
+    (@idObra1, 'imagen', '/images/obras/marina-1.jpg', 'Fotografía principal en alta resolución', 1);
 END
 GO
 
@@ -91,7 +90,7 @@ BEGIN
     INSERT INTO dbo.obra_artista (id_obra, id_artista, rol_artista) VALUES (@idObra2, 27, 'Autor');
     INSERT INTO dbo.obra_multimedia (id_obra, tipo, url, descripcion, es_principal) VALUES
     (@idObra2, 'imagen', '/images/obras/estela-maya.jpg', 'Vista frontal en bronce cepillado', 1),
-    (@idObra2, 'modelo_3d', 'https://cdn.lucem.hn/obras/monolito-del-sur.glb', 'Modelo 3D interactivo 360°', 0);
+    (@idObra2, 'modelo_3d', '/models/estela-v1.glb', 'Modelo 3D interactivo 360°', 0);
 END
 GO
 

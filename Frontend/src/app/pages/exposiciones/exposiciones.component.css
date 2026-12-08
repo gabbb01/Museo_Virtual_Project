@@ -1,0 +1,90 @@
+.expo-selector {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 20px;
+}
+
+.expo-banner {
+  height: 230px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  overflow: hidden;
+}
+
+.expo-banner img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.expo-info-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.expo-meta {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.sala-box {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-color);
+}
+
+.sala-obra-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border-color);
+  font-size: 13px;
+}
+
+.sala-obra-row:last-child {
+  border-bottom: none;
+}
+
+.paradas-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.parada-item {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.parada-item:last-child {
+  border-bottom: none;
+}
+
+.parada-activa {
+  background: rgba(155, 184, 245, 0.06);
+  padding: 12px;
+  border-radius: 8px;
+}
+
+.parada-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 600;
+}
+
+.parada-num {
+  color: var(--gold-text);
+  font-weight: 700;
+}
+
+.parada-narracion {
+  margin: 6px 0 0 20px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}

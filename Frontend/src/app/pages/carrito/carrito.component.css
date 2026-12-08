@@ -1,0 +1,68 @@
+.summary-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 14px;
+}
+
+.total-row {
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+  font-size: 17px;
+}
+
+.total-row strong {
+  color: var(--accent);
+}
+
+.pay-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.paypal-section {
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-color);
+}
+
+.paypal-hint {
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.paypal-box {
+  width: 100%;
+  min-height: 45px;
+}
+
+.paypal-pending-panel {
+  margin-bottom: 18px;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-subtle);
+}
+
+.paypal-pending-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.orden-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}

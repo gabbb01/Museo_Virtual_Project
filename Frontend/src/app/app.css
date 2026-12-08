@@ -68,6 +68,12 @@
   border-color: var(--accent);
 }
 
+.help-btn {
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--accent);
+}
+
 .theme-btn {
   color: var(--gold-text);
 }

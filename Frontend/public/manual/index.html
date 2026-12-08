@@ -1,0 +1,677 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manual de Usuario — Lucem Museum</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --bg-panel: #111723;
+      --bg-card: #151c2b;
+      --border: #232d42;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #9bb8f5;
+      --accent-dark: #0b0f17;
+      --gold: #e2be67;
+      --gold-bg: rgba(212, 175, 55, 0.12);
+      --success: #34d399;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.65;
+    }
+
+    .help-shell {
+      display: grid;
+      grid-template-rows: 58px 1fr;
+      height: 100vh;
+    }
+
+    /* Top Help Header (HelpNDoc WebHelp style) */
+    .help-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 0 20px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .help-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 16px;
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .help-brand .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: rgba(155, 184, 245, 0.14);
+      border: 1px solid rgba(155, 184, 245, 0.35);
+      color: var(--accent);
+    }
+
+    .help-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .search-input {
+      width: 260px;
+      padding: 7px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      text-decoration: none;
+    }
+
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-primary { background: var(--accent); color: var(--accent-dark); border-color: var(--accent); }
+    .btn-primary:hover { opacity: 0.92; color: var(--accent-dark); }
+
+    /* Body layout */
+    .help-body {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      overflow: hidden;
+    }
+
+    .toc-sidebar {
+      background: var(--bg-panel);
+      border-right: 1px solid var(--border);
+      overflow-y: auto;
+      padding: 16px 12px;
+    }
+
+    .toc-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--gold);
+      margin: 8px 10px 10px;
+    }
+
+    .toc-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .toc-link {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      text-align: left;
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 13px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: background 0.14s ease, color 0.14s ease;
+    }
+
+    .toc-link:hover {
+      background: rgba(155, 184, 245, 0.08);
+      color: var(--text);
+    }
+
+    .toc-link.active {
+      background: var(--accent);
+      color: var(--accent-dark);
+      font-weight: 600;
+    }
+
+    .toc-num {
+      font-size: 11px;
+      opacity: 0.75;
+      min-width: 22px;
+    }
+
+    /* Topic Content */
+    .content-pane {
+      overflow-y: auto;
+      padding: 32px 44px 72px;
+    }
+
+    .content-inner {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .breadcrumbs {
+      font-size: 12px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .topic-section {
+      display: none;
+      animation: fadeIn 0.18s ease;
+    }
+
+    .topic-section.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: none; }
+    }
+
+    h1 {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 30px;
+      margin: 0 0 12px;
+      color: var(--text);
+    }
+
+    h2 {
+      font-size: 18px;
+      margin: 26px 0 10px;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+
+    h3 {
+      font-size: 15px;
+      margin: 18px 0 8px;
+      color: var(--text);
+    }
+
+    p { margin: 0 0 12px; color: #dbe3ef; }
+
+    ul, ol {
+      margin: 0 0 16px;
+      padding-left: 22px;
+      color: #dbe3ef;
+    }
+
+    li { margin-bottom: 6px; }
+
+    code {
+      padding: 2px 6px;
+      border-radius: 5px;
+      background: rgba(155, 184, 245, 0.12);
+      color: var(--accent);
+      font-size: 12.5px;
+    }
+
+    .callout {
+      padding: 13px 16px;
+      border-radius: 10px;
+      margin: 16px 0;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+
+    .callout.tip {
+      border-left: 4px solid var(--accent);
+    }
+
+    .callout.warn {
+      border-left: 4px solid var(--gold);
+      background: var(--gold-bg);
+    }
+
+    .callout strong {
+      display: block;
+      margin-bottom: 4px;
+      color: var(--text);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 14px 0 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    th, td {
+      padding: 10px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+
+    th {
+      background: var(--bg-panel);
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .topic-footer {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 36px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border);
+    }
+
+    @media (max-width: 820px) {
+      .help-body { grid-template-columns: 1fr; }
+      .toc-sidebar { max-height: 210px; border-right: none; border-bottom: 1px solid var(--border); }
+      .content-pane { padding: 22px 18px 48px; }
+      .search-input { width: 150px; }
+    }
+
+    @media print {
+      .help-header, .toc-sidebar, .topic-footer { display: none !important; }
+      .help-shell, .help-body, .content-pane { display: block; height: auto; overflow: visible; }
+      .topic-section { display: block !important; page-break-after: always; }
+      body { background: #ffffff; color: #111827; }
+      p, li, h1, h2, h3 { color: #111827; }
+    }
+  </style>
+</head>
+<body>
+  <div class="help-shell">
+    <header class="help-header">
+      <a href="#tema-1" class="help-brand" onclick="selectTopic('tema-1'); return false;">
+        <span>Lucem Museum</span>
+        <span class="badge">Manual de Usuario · HelpNDoc WebHelp</span>
+      </a>
+      <div class="help-actions">
+        <input
+          type="search"
+          id="searchBox"
+          class="search-input"
+          placeholder="Buscar en el manual..."
+          aria-label="Buscar en el manual"
+        />
+        <button type="button" class="btn" onclick="window.print()">Imprimir / PDF</button>
+        <a href="/inicio" class="btn btn-primary">Volver al Museo</a>
+      </div>
+    </header>
+
+    <div class="help-body">
+      <aside class="toc-sidebar" aria-label="Tabla de contenido">
+        <div class="toc-title">Contenido</div>
+        <ul class="toc-list" id="tocList">
+          <li><button class="toc-link active" data-target="tema-1"><span class="toc-num">1.</span> Bienvenida e introducción</button></li>
+          <li><button class="toc-link" data-target="tema-2"><span class="toc-num">2.</span> Barra superior, tema y audio</button></li>
+          <li><button class="toc-link" data-target="tema-3"><span class="toc-num">3.</span> Acceso, registro y Google</button></li>
+          <li><button class="toc-link" data-target="tema-4"><span class="toc-num">4.</span> Pantalla de Inicio</button></li>
+          <li><button class="toc-link" data-target="tema-5"><span class="toc-num">5.</span> Catálogo de obras y favoritos</button></li>
+          <li><button class="toc-link" data-target="tema-6"><span class="toc-num">6.</span> Detalle de obra, 3D y audioguía</button></li>
+          <li><button class="toc-link" data-target="tema-7"><span class="toc-num">7.</span> Exposiciones y recorridos</button></li>
+          <li><button class="toc-link" data-target="tema-8"><span class="toc-num">8.</span> Eventos y entradas con QR</button></li>
+          <li><button class="toc-link" data-target="tema-9"><span class="toc-num">9.</span> Carrito, órdenes y pagos</button></li>
+          <li><button class="toc-link" data-target="tema-10"><span class="toc-num">10.</span> Admin: Gestión de obras</button></li>
+          <li><button class="toc-link" data-target="tema-11"><span class="toc-num">11.</span> Admin: Gestión de clientes</button></li>
+          <li><button class="toc-link" data-target="tema-12"><span class="toc-num">12.</span> Curador: Exposiciones y salas</button></li>
+          <li><button class="toc-link" data-target="tema-13"><span class="toc-num">13.</span> Roles y solución de dudas</button></li>
+        </ul>
+      </aside>
+
+      <main class="content-pane">
+        <div class="content-inner">
+          <div class="breadcrumbs" id="breadcrumbs">Manual de Usuario &rsaquo; Bienvenida e introducción</div>
+
+          <!-- TEMA 1 -->
+          <section id="tema-1" class="topic-section active">
+            <h1>1. Bienvenida e introducción a Lucem Museum</h1>
+            <p>
+              <strong>Lucem Museum</strong> es una plataforma web de museo virtual que permite descubrir obras de arte en línea,
+              recorrer exposiciones y salas virtuales guiadas, escuchar audioguías, explorar esculturas en visor 3D interactivo,
+              adquirir entradas con código QR para eventos culturales y comprar obras disponibles en el catálogo.
+            </p>
+            <div class="callout tip">
+              <strong>¿A quién va dirigido este manual?</strong>
+              Está diseñado para todos los perfiles del museo: <em>Visitantes y Clientes</em>, <em>Curadores</em>,
+              <em>Gestores de Tienda</em> y <em>Administradores</em>.
+            </div>
+            <h2>Módulos principales del sistema</h2>
+            <ul>
+              <li><strong>Inicio</strong>: portada del museo, obra principal y selección de obras destacadas.</li>
+              <li><strong>Catálogo</strong>: búsqueda y filtrado de toda la colección, más filtro personal de favoritos.</li>
+              <li><strong>Detalle de obra</strong>: visor de imagen HD, reproductor de audioguía, visor 3D interactivo y valoraciones.</li>
+              <li><strong>Exposiciones</strong>: salas virtuales activas y recorridos narrados parada por parada.</li>
+              <li><strong>Eventos y entradas</strong>: agenda de talleres/conferencias y emisión de entradas con código QR.</li>
+              <li><strong>Carrito y pago</strong>: compra de obras únicas, cálculo automático de ISV (15%), historial y pagos.</li>
+              <li><strong>Paneles de administración y curaduría</strong>: gestión de obras, multimedia, clientes y exposiciones.</li>
+            </ul>
+          </section>
+
+          <!-- TEMA 2 -->
+          <section id="tema-2" class="topic-section">
+            <h1>2. Barra superior, navegación, tema y audio ambiental</h1>
+            <p>La barra superior permanece fija en todas las pantallas para ofrecer acceso rápido a las herramientas globales:</p>
+            <table>
+              <thead>
+                <tr><th>Elemento</th><th>Ubicación</th><th>Función</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Botón menú (☰)</strong></td><td>Izquierda</td><td>Abre el panel lateral con todas las secciones disponibles según tu rol. Si tienes obras en el carrito, muestra un contador numérico.</td></tr>
+                <tr><td><strong>Logo Lucem Museum</strong></td><td>Izquierda</td><td>Regresa inmediatamente a la pantalla de <code>Inicio</code>.</td></tr>
+                <tr><td><strong>Tema (☀ / ☾)</strong></td><td>Derecha</td><td>Alterna entre <strong>Modo Oscuro</strong> y <strong>Modo Claro</strong>. La preferencia se guarda automáticamente en el navegador.</td></tr>
+                <tr><td><strong>Audio ambiental (Audio ON/OFF)</strong></td><td>Derecha</td><td>Activa o silencia la música ambiental del museo y ajusta el volumen con el control deslizante.</td></tr>
+                <tr><td><strong>Manual de usuario (?)</strong></td><td>Derecha</td><td>Botón siempre visible para abrir este manual en cualquier momento.</td></tr>
+                <tr><td><strong>Menú de cuenta (icono persona / escudo)</strong></td><td>Derecha</td><td>Permite iniciar sesión rápidamente, ver tu rol activo o cerrar sesión. Cuando entras como Administrador o Curador el icono cambia a un escudo dorado.</td></tr>
+              </tbody>
+            </table>
+            <div class="callout tip">
+              <strong>Notificaciones emergentes (Toasts)</strong>
+              Las acciones importantes (agregar al carrito, errores de validación o solicitudes de inicio de sesión) muestran avisos en la parte superior central con barra de progreso y botones de acceso directo.
+            </div>
+          </section>
+
+          <!-- TEMA 3 -->
+          <section id="tema-3" class="topic-section">
+            <h1>3. Acceso, registro e inicio de sesión</h1>
+            <p>Puedes iniciar sesión desde el <strong>icono de cuenta</strong> en la barra superior o ingresando a <strong>Menú (☰) &rarr; Acceso</strong>.</p>
+            <h2>3.1. Iniciar sesión con usuario o correo</h2>
+            <ol>
+              <li>Ingresa tu <strong>Usuario o correo electrónico</strong> (por ejemplo <code>ana.reyes@correo.com</code> o <code>admin</code>).</li>
+              <li>Escribe tu <strong>Contraseña</strong> (puedes usar el icono del ojo en el menú rápido para mostrarla u ocultarla).</li>
+              <li>Haz clic en <strong>Entrar</strong>. El sistema emitirá un token JWT válido por 8 horas.</li>
+            </ol>
+            <h2>3.2. Continuar con Google</h2>
+            <p>En la pantalla <strong>Acceso</strong>, haz clic en el botón de <strong>Google Sign-In</strong> debajo de <em>«o continúa con»</em> para autenticar tu cuenta automáticamente.</p>
+            <h2>3.3. Crear una cuenta nueva</h2>
+            <ol>
+              <li>En <strong>Acceso</strong>, presiona <strong>Crear cuenta</strong>.</li>
+              <li>Completa los campos obligatorios marcados con <code>*</code>: Primer nombre, Primer apellido, Correo electrónico y Contraseña.</li>
+              <li>Opcionalmente indica Segundo nombre, Segundo apellido, Teléfono, Ciudad y selecciona el <strong>Tipo de cuenta (Rol)</strong>.</li>
+              <li>Haz clic en <strong>Registrarme</strong>; iniciarás sesión automáticamente con tu nuevo token JWT.</li>
+            </ol>
+            <h2>3.4. Cerrar sesión</h2>
+            <p>Haz clic en el icono de cuenta en la esquina superior derecha (o en la tarjeta de sesión activa en <code>Acceso</code>) y selecciona <strong>Cerrar sesión</strong>.</p>
+          </section>
+
+          <!-- TEMA 4 -->
+          <section id="tema-4" class="topic-section">
+            <h1>4. Pantalla de Inicio</h1>
+            <p>La página <strong>Inicio</strong> (<code>/inicio</code>) es la bienvenida del museo:</p>
+            <ul>
+              <li><strong>Portada principal</strong>: muestra el título del museo, la obra destacada principal y dos botones directos: <strong>Explorar la colección</strong> (abre el catálogo) y <strong>Ver exposiciones</strong>.</li>
+              <li><strong>Obras destacadas</strong>: cuadrícula interactiva de 4 obras seleccionadas; al hacer clic en cualquier tarjeta se abre su ficha detallada.</li>
+              <li><strong>Qué puedes hacer</strong>: cuatro tarjetas informativas que enlazan directamente con Catálogo, Exposiciones, Eventos y Carrito.</li>
+            </ul>
+          </section>
+
+          <!-- TEMA 5 -->
+          <section id="tema-5" class="topic-section">
+            <h1>5. Catálogo de obras y favoritos</h1>
+            <p>En <strong>Catálogo</strong> (<code>/catalogo</code>) puedes explorar todas las obras activas de la colección:</p>
+            <h2>Filtros disponibles</h2>
+            <ul>
+              <li><strong>Buscar por título o artista</strong>: filtra en tiempo real mientras escribes.</li>
+              <li><strong>Categoría, Técnica y Movimiento</strong>: listas desplegables cargadas desde los catálogos del museo.</li>
+              <li><strong>Disponibilidad</strong>: filtra por <em>Todas</em>, <em>En venta</em> o <em>En exhibición</em>.</li>
+              <li><strong>☆ Mis favoritos</strong>: muestra únicamente las obras que marcaste como favoritas (requiere sesión iniciada) e indica el total guardado.</li>
+            </ul>
+            <h2>Guardar una obra como favorita</h2>
+            <p>Haz clic en el botón <strong>Favorito</strong> en la esquina inferior derecha de cualquier tarjeta para agregarla o quitarla de tu lista personal.</p>
+          </section>
+
+          <!-- TEMA 6 -->
+          <section id="tema-6" class="topic-section">
+            <h1>6. Detalle de obra (Imagen, Audioguía, Visor 3D y Valoraciones)</h1>
+            <p>Al hacer clic en una obra del catálogo se abre su ficha completa (<code>/obras/:id</code>):</p>
+            <h2>6.1. Pestañas del visor multimedia</h2>
+            <ul>
+              <li><strong>Imagen</strong>: visualiza la fotografía en alta resolución de la obra.</li>
+              <li><strong>Reproducir / Audioguía</strong>: abre el reproductor de audio con la narración histórica. <em>Nota: mientras suena la audioguía, la música ambiental general se pausa automáticamente y se reanuda al pausar o cambiar de pestaña.</em></li>
+              <li><strong>Modelo 3D</strong>: si la obra cuenta con escultura o modelo tridimensional (<code>.glb</code>), permite rotar la pieza arrastrando con el ratón o el dedo y acercar/alejar con la rueda o gesto de zoom.</li>
+            </ul>
+            <h2>6.2. Ficha técnica y acciones</h2>
+            <ul>
+              <li>Muestra categoría, movimiento artístico, autor, año, técnica, descripción, medidas (alto &times; ancho en cm), estado de conservación y precio.</li>
+              <li><strong>Agregar al carrito</strong>: disponible para obras en venta (requiere sesión iniciada).</li>
+              <li><strong>Marcar favorito</strong>: guarda o quita la obra de tus favoritos.</li>
+            </ul>
+            <h2>6.3. Valoraciones</h2>
+            <p>Al final de la ficha puedes consultar las reseñas de otros visitantes y publicar tu propia calificación (de 1 a 5 estrellas) junto con un comentario.</p>
+            <div class="callout warn">
+              <strong>Regla de validación</strong>
+              Cada usuario puede registrar una sola valoración por obra (validado por el procedimiento almacenado <code>SP_REGISTRAR_VALORACION</code>).
+            </div>
+          </section>
+
+          <!-- TEMA 7 -->
+          <section id="tema-7" class="topic-section">
+            <h1>7. Exposiciones y recorridos guiados</h1>
+            <p>En <strong>Exposiciones</strong> (<code>/exposiciones</code>) puedes visitar las muestras vigentes y programadas del museo:</p>
+            <ol>
+              <li>Selecciona una exposición en los botones superiores.</li>
+              <li>En el panel izquierdo verás su imagen, sala virtual asignada, fechas de vigencia, curador responsable y estado (<em>activa</em>, <em>planificada</em>, <em>finalizada</em>).</li>
+              <li>Presiona <strong>Entrar a la sala</strong> para desplegar el listado ordenado de las obras exhibidas y su ubicación dentro de la sala; haz clic en cualquier obra para ir a su ficha.</li>
+              <li>En el panel derecho se muestra el <strong>Recorrido guiado</strong> con su duración estimada y paradas numeradas.</li>
+              <li>Pulsa <strong>Iniciar recorrido</strong> para avanzar parada por parada leyendo la narración curatorial de cada obra, o <strong>Reiniciar</strong> para volver al inicio.</li>
+            </ol>
+          </section>
+
+          <!-- TEMA 8 -->
+          <section id="tema-8" class="topic-section">
+            <h1>8. Eventos y entradas con código QR</h1>
+            <p>La sección <strong>Eventos y entradas</strong> (<code>/eventos</code>) presenta las conferencias, talleres e inauguraciones virtuales:</p>
+            <h2>8.1. Consultar agenda de eventos</h2>
+            <p>En la columna izquierda se listan los eventos con su estado (<em>programado</em>, <em>cancelado</em>, <em>finalizado</em>), tipo, fecha y hora, cupo máximo y enlace de transmisión.</p>
+            <h2>8.2. Comprar y generar entrada con código QR</h2>
+            <ol>
+              <li>Inicia sesión en tu cuenta.</li>
+              <li>En el formulario <strong>Comprar entrada</strong>, elige el <strong>Tipo de entrada</strong> (General, Estudiante, VIP, etc.), la <strong>Exposición</strong> y la <strong>Fecha de visita</strong>.</li>
+              <li>Opcionalmente selecciona un <strong>Evento</strong> específico.</li>
+              <li>Haz clic en <strong>Generar entrada con código QR</strong>.</li>
+            </ol>
+            <p>
+              El sistema valida la vigencia de la exposición, que la fecha de visita no sea pasada y que el evento tenga cupo disponible (mediante <code>SP_COMPRAR_ENTRADA</code>), mostrando al instante el código QR generado y agregándolo al listado <strong>Mis entradas</strong>.
+            </p>
+          </section>
+
+          <!-- TEMA 9 -->
+          <section id="tema-9" class="topic-section">
+            <h1>9. Carrito de compras, órdenes y pagos</h1>
+            <p>En <strong>Carrito y pago</strong> (<code>/carrito</code>) gestionas la adquisición de obras disponibles para la venta:</p>
+            <ol>
+              <li>Revisa las obras en la tabla izquierda (puedes retirar cualquiera con <strong>Quitar</strong>).</li>
+              <li>En el panel derecho verifica el <strong>Subtotal</strong>, el <strong>Impuesto (15% ISV)</strong> y el <strong>Total</strong>.</li>
+              <li>Selecciona el <strong>Método de pago</strong>, la <strong>Moneda</strong> y escribe tu <strong>Dirección de envío</strong>.</li>
+              <li>Elige una de las tres modalidades de compra:
+                <ul>
+                  <li><strong>Confirmar y pagar</strong>: crea la orden mediante <code>SP_CREAR_ORDEN_COMPRA</code> y registra el pago total de inmediato con <code>SP_REGISTRAR_PAGO</code> (la orden queda en estado <em>Pagada</em>).</li>
+                  <li><strong>Crear orden pendiente</strong>: genera la orden en estado <em>Pendiente de Pago</em> para liquidarla después.</li>
+                  <li><strong>Botón de PayPal Sandbox</strong>: procesa el pago mediante la pasarela de PayPal de pruebas y registra la orden pagada automáticamente al aprobarse.</li>
+                </ul>
+              </li>
+            </ol>
+            <h2>Historial de órdenes y pago de saldo</h2>
+            <p>En la parte inferior puedes consultar todas tus órdenes. Si una orden está en estado <strong>Pendiente de Pago</strong> con saldo mayor a cero, pulsa <strong>Pagar saldo</strong> para liquidarla.</p>
+          </section>
+
+          <!-- TEMA 10 -->
+          <section id="tema-10" class="topic-section">
+            <h1>10. Panel Admin: Gestión de obras y multimedia</h1>
+            <p><em>Acceso restringido a roles: Administrador, Curador Jefe y Curador Asociado.</em></p>
+            <h2>10.1. Registrar una nueva obra</h2>
+            <ol>
+              <li>Ingresa a <strong>Menú (☰) &rarr; Admin: obras</strong> y haz clic en <strong>Nueva obra</strong>.</li>
+              <li>Llena los datos requeridos: Título, Año, Categoría, Técnica, Movimiento, Estado de conservación, Medidas, Precio, Moneda, si está en venta y Descripción.</li>
+              <li>En el selector <em>«¿Qué archivos vas a subir con esta obra?»</em> elige si subirás imagen, audioguía y/o modelo 3D (<code>.glb</code> / <code>.gltf</code>) desde tu computadora.</li>
+              <li>Pulsa <strong>Guardar</strong> para crear la obra y subir automáticamente los archivos seleccionados.</li>
+            </ol>
+            <h2>10.2. Editar, activar/desactivar o actualizar multimedia</h2>
+            <ol>
+              <li>Elige una obra en el selector superior <strong>Obra a editar</strong>.</li>
+              <li>Modifica sus campos y presiona <strong>Guardar</strong>, o usa el botón <strong>Desactivar / Activar</strong> para ocultar o mostrar la obra en el catálogo público.</li>
+              <li>En la tarjeta inferior <strong>Multimedia de la obra</strong>, selecciona el tipo de recurso (Audio, Modelo 3D o Imagen), elige el archivo desde tu PC y pulsa <strong>Subir y vincular a la obra</strong>.</li>
+            </ol>
+          </section>
+
+          <!-- TEMA 11 -->
+          <section id="tema-11" class="topic-section">
+            <h1>11. Panel Admin: Gestión de clientes</h1>
+            <p><em>Acceso restringido a roles: Administrador y Gestor de Tienda.</em></p>
+            <ul>
+              <li><strong>Registrar cliente</strong>: completa los nombres, apellidos, dirección, teléfono, RTN de facturación y ciudad, luego presiona <strong>Guardar cliente</strong> (el ID se genera automáticamente).</li>
+              <li><strong>Eliminar cliente</strong>: ingresa el ID del cliente, haz clic en <strong>Buscar</strong> para verificar su nombre y teléfono, y confirma con <strong>Sí, eliminar</strong>. <em>(Si el cliente tiene órdenes de compra registradas, no se permitirá eliminarlo por integridad referencial.)</em></li>
+              <li><strong>Filtrar y editar cliente</strong>: busca por ID o nombre, filtra por Ciudad o por clientes <em>Con compras / Sin compras</em>, presiona <strong>Seleccionar</strong> en la tabla y edita sus datos en el formulario inferior con <strong>Guardar cambios</strong>.</li>
+            </ul>
+          </section>
+
+          <!-- TEMA 12 -->
+          <section id="tema-12" class="topic-section">
+            <h1>12. Panel Curador: Gestión de exposiciones y salas</h1>
+            <p><em>Acceso restringido a roles: Administrador, Curador Jefe y Curador Asociado.</em></p>
+            <h2>12.1. Crear una exposición</h2>
+            <ol>
+              <li>Ingresa a <strong>Curador: exposiciones</strong> (<code>/curador/exposiciones</code>).</li>
+              <li>Completa Título, Sala virtual, Fecha de inicio, Fecha de fin, Estado (<em>Planificada</em>, <em>Activa</em>, <em>Finalizada</em>), Tipo (<em>Temporal</em> o <em>Permanente</em>) y Descripción.</li>
+              <li>Haz clic en <strong>Guardar exposición</strong>.</li>
+            </ol>
+            <h2>12.2. Asignar o retirar obras de una sala</h2>
+            <ol>
+              <li>Elige la exposición en el selector <strong>Exposición seleccionada</strong>.</li>
+              <li>En el bloque <strong>Agregar obra</strong>, selecciona la obra, escribe su <strong>Posición en sala</strong> (ej. <em>Pared norte</em>) y pulsa <strong>Agregar obra</strong>.</li>
+              <li>El sistema valida mediante <code>SP_AGREGAR_OBRA_EXPOSICION</code> que la exposición no esté finalizada, que la obra no esté repetida y que su estado de conservación permita exhibirla, asignando el orden automáticamente.</li>
+              <li>Para retirar una obra, haz clic en <strong>Quitar</strong> junto a su nombre.</li>
+            </ol>
+          </section>
+
+          <!-- TEMA 13 -->
+          <section id="tema-13" class="topic-section">
+            <h1>13. Roles, permisos y preguntas frecuentes</h1>
+            <h2>Tabla de roles del sistema</h2>
+            <table>
+              <thead>
+                <tr><th>Rol</th><th>Secciones habilitadas</th></tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Administrador</strong></td><td>Acceso total: vistas públicas + Admin: obras + Admin: clientes + Curador: exposiciones + Eventos.</td></tr>
+                <tr><td><strong>Curador Jefe / Curador Asociado</strong></td><td>Vistas públicas + Admin: obras + Curador: exposiciones.</td></tr>
+                <tr><td><strong>Gestor de Tienda</strong></td><td>Vistas públicas + Admin: clientes.</td></tr>
+                <tr><td><strong>Coordinador de Eventos</strong></td><td>Vistas públicas + creación de eventos en API.</td></tr>
+                <tr><td><strong>Visitante Registrado / VIP / Otros</strong></td><td>Inicio, Acceso, Catálogo, Favoritos, Detalle de obra (3D/Audio/Valoraciones), Exposiciones, Eventos/Entradas y Carrito/Pagos.</td></tr>
+              </tbody>
+            </table>
+            <h2>Preguntas frecuentes</h2>
+            <ul>
+              <li><strong>¿Por qué no puedo agregar una obra al carrito o valorar?</strong> Debes iniciar sesión primero desde el icono de usuario o desde la pantalla <code>Acceso</code>.</li>
+              <li><strong>¿Por qué una obra no se deja agregar a una exposición?</strong> Verifica que la exposición no esté en estado <em>finalizada</em> y que la obra no se encuentre en estado <em>En Restauración</em>, <em>En Cuarentena</em> o <em>Baja Temporal</em>.</li>
+              <li><strong>¿Por qué un modelo 3D no aparece en una obra?</strong> Solo las esculturas y piezas digitalizadas con archivo <code>.glb</code>/<code>.gltf</code> asociado muestran visor 3D interactivo; puedes subir uno nuevo desde <code>Admin: obras</code>.</li>
+            </ul>
+          </section>
+
+          <div class="topic-footer">
+            <button type="button" class="btn" id="prevBtn" onclick="stepTopic(-1)">&larr; Anterior</button>
+            <button type="button" class="btn btn-primary" id="nextBtn" onclick="stepTopic(1)">Siguiente &rarr;</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const tocLinks = Array.from(document.querySelectorAll('.toc-link'));
+    const sections = Array.from(document.querySelectorAll('.topic-section'));
+    const breadcrumbs = document.getElementById('breadcrumbs');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const searchBox = document.getElementById('searchBox');
+    let currentIndex = 0;
+
+    function selectTopic(id) {
+      const idx = sections.findIndex((s) => s.id === id);
+      if (idx === -1) return;
+      currentIndex = idx;
+
+      sections.forEach((s, i) => s.classList.toggle('active', i === idx));
+      tocLinks.forEach((l, i) => l.classList.toggle('active', i === idx));
+
+      const title = tocLinks[idx].textContent.trim();
+      breadcrumbs.textContent = 'Manual de Usuario \u203A ' + title;
+      prevBtn.disabled = idx === 0;
+      nextBtn.disabled = idx === sections.length - 1;
+      document.querySelector('.content-pane').scrollTop = 0;
+      history.replaceState(null, '', '#' + id);
+    }
+
+    function stepTopic(delta) {
+      const next = currentIndex + delta;
+      if (next >= 0 && next < sections.length) {
+        selectTopic(sections[next].id);
+      }
+    }
+
+    tocLinks.forEach((btn) => {
+      btn.addEventListener('click', () => selectTopic(btn.dataset.target));
+    });
+
+    searchBox.addEventListener('input', () => {
+      const q = searchBox.value.trim().toLowerCase();
+      let firstMatch = null;
+      sections.forEach((sec, idx) => {
+        const matches = !q || sec.textContent.toLowerCase().includes(q);
+        tocLinks[idx].parentElement.style.display = matches ? '' : 'none';
+        if (matches && !firstMatch) firstMatch = sec.id;
+      });
+      if (q && firstMatch && !sections[currentIndex].textContent.toLowerCase().includes(q)) {
+        selectTopic(firstMatch);
+      }
+    });
+
+    if (location.hash) {
+      selectTopic(location.hash.slice(1));
+    } else {
+      selectTopic('tema-1');
+    }
+  </script>
+</body>
+</html>

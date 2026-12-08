@@ -48,20 +48,24 @@
       <div class="summary-rows">
         <div class="summary-row">
           <span>Subtotal</span>
-          <strong>L {{ cart.subtotal() | number:'1.0-2' }}</strong>
+          <strong>{{ monedaResumen() }} {{ cart.subtotal() | number:'1.0-2' }}</strong>
         </div>
         <div class="summary-row">
           <span>Impuesto (15%)</span>
-          <strong>L {{ cart.impuesto() | number:'1.0-2' }}</strong>
+          <strong>{{ monedaResumen() }} {{ cart.impuesto() | number:'1.0-2' }}</strong>
         </div>
         <div class="summary-row total-row">
           <span>Total</span>
-          <strong>L {{ cart.total() | number:'1.0-2' }}</strong>
+          <strong>{{ monedaResumen() }} {{ cart.total() | number:'1.0-2' }}</strong>
         </div>
       </div>
 
       @if (errorMsg()) {
         <div class="alert alert-error">{{ errorMsg() }}</div>
+      }
+
+      @if (infoMsg()) {
+        <div class="alert alert-info">{{ infoMsg() }}</div>
       }
 
       @if (pagoMensaje()) {
@@ -139,11 +143,14 @@
           </button>
         </div>
 
-        <div
-          #paypalBtnContainer
-          [style.display]="(cart.items().length > 0 && auth.isAuthenticated()) ? 'block' : 'none'"
-          style="margin-top: 12px;"
-        ></div>
+        @if (cart.items().length > 0 && auth.isAuthenticated()) {
+          <div class="paypal-section">
+            <p class="paypal-hint">
+              Pago con PayPal Sandbox (referencia USD: <strong>${{ totalPaypalUsd() | number:'1.2-2' }} USD</strong>)
+            </p>
+            <div #paypalBtnContainer class="paypal-box"></div>
+          </div>
+        }
       </form>
     </div>
   </div>
@@ -151,6 +158,23 @@
   @if (auth.isAuthenticated()) {
     <div class="card" style="margin-top: 24px;">
       <h2 class="card-title">Historial de órdenes</h2>
+
+      @if (ordenParaPaypal(); as ordPaypal) {
+        <div class="paypal-pending-panel">
+          <div class="paypal-pending-header">
+            <div>
+              <strong>Pagar orden #{{ ordPaypal.idOrden }} con PayPal Sandbox</strong>
+              <div class="paypal-hint">
+                Saldo: {{ ordPaypal.moneda }} {{ ordPaypal.saldoPendiente | number:'1.2-2' }}
+                (equivalente estimado: <strong>${{ calcularUsdOrden(ordPaypal) | number:'1.2-2' }} USD</strong>)
+              </div>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" (click)="cerrarPaypalSaldo()">Cerrar</button>
+          </div>
+          <div #paypalPendingBtnContainer class="paypal-box"></div>
+        </div>
+      }
+
       @if (historial().length === 0) {
         <p style="color: var(--text-secondary); margin: 0;">Aún no tienes órdenes registradas.</p>
       } @else {
@@ -180,14 +204,24 @@
                   <td>{{ h.moneda }} {{ h.saldoPendiente | number:'1.2-2' }}</td>
                   <td>
                     @if (h.estadoOrden === 'Pendiente de Pago' && h.saldoPendiente > 0) {
-                      <button
-                        type="button"
-                        class="btn btn-primary btn-sm"
-                        [disabled]="saving()"
-                        (click)="pagarSaldo(h)"
-                      >
-                        Pagar saldo
-                      </button>
+                      <div class="orden-actions">
+                        <button
+                          type="button"
+                          class="btn btn-primary btn-sm"
+                          [disabled]="saving()"
+                          (click)="pagarSaldo(h)"
+                        >
+                          Pagar saldo
+                        </button>
+                        <button
+                          type="button"
+                          class="btn btn-outline btn-sm"
+                          [disabled]="saving()"
+                          (click)="abrirPaypalSaldo(h)"
+                        >
+                          PayPal
+                        </button>
+                      </div>
                     }
                   </td>
                 </tr>

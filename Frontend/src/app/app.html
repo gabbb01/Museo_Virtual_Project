@@ -33,6 +33,14 @@
     </div>
 
     <div class="nav-right">
+      <a
+        href="/manual/index.html"
+        target="_blank"
+        rel="noopener"
+        class="icon-btn help-btn"
+        title="Manual de usuario"
+        aria-label="Abrir manual de usuario"
+      >?</a>
       <button
         type="button"
         class="icon-btn theme-btn"
@@ -236,6 +244,9 @@
         <a routerLink="/curador/exposiciones" routerLinkActive="active" (click)="cerrarTodo()">Curador: exposiciones</a>
       }
     }
+
+    <span class="drawer-section">Ayuda</span>
+    <a href="/manual/index.html" target="_blank" rel="noopener" (click)="cerrarTodo()">Manual de usuario</a>
   </nav>
 </aside>
 

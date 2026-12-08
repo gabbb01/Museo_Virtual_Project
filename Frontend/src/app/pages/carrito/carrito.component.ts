@@ -5,12 +5,7 @@ import { RouterLink } from '@angular/router';
 import { CartService } from '../../core/services/cart.service';
 import { AuthService } from '../../core/services/auth.service';
 import { MuseoApiService } from '../../core/services/api.service';
-import {
-  HistorialOrdenResponse,
-  MetodoPago,
-  Moneda,
-  OrdenCompraResponse
-} from '../../core/models/api.models';
+import {HistorialOrdenResponse,MetodoPago,Moneda,OrdenCompraResponse} from '../../core/models/api.models';
 
 
 @Component({
